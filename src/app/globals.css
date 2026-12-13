@@ -34,3 +34,12 @@ a {
     scroll-behavior: auto;
   }
 }
+:root {
+  --desk-display: "Fraunces Variable", Georgia, serif;
+  --desk-body: "DM Sans Variable", system-ui, sans-serif;
+  --desk-hand: "Caveat Variable", cursive;
+  --desk-pixel: "Pixelify Sans Variable", monospace;
+  --diary-hand: var(--desk-hand);
+  --diary-body: var(--desk-body);
+  --diary-display: var(--desk-display);
+}

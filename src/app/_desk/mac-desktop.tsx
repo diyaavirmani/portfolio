@@ -3,44 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import s from "./mac-desktop.module.css";
 
-// The macOS desktop on the MacBook's screen (x 186–474, y 582–762 in room units), drawn over
-// the wallpaper. It mirrors the visitor's own Mac as far as a browser can tell: their clock and
-// date format, the browser they are using (in the menu bar and the Dock), their battery where the
-// browser shares it, and their light or dark appearance. Nothing leaves the page.
+// Diya’s Tahoe desktop, illustrated using generic files. Only the date, time,
+// appearance and battery indicator update locally for the visitor.
 const SCREEN = { x: 186, y: 582, w: 288, h: 180 };
 // Menus stop at the camera notch, and the clock gets this much room before the status icons move left.
 const MENU_END = 311;
 const CLOCK_ROOM = 51;
 
-type App = { name: string; icon: string | null; menus: string[] };
-
-const FINDER: App = { name: "Finder", icon: null, menus: ["File", "Edit", "View", "Go", "Window", "Help"] };
-const BROWSERS: Record<string, App> = {
-  safari: { name: "Safari", icon: null, menus: ["File", "Edit", "View", "History", "Bookmarks", "Window", "Help"] },
-  chrome: { name: "Chrome", icon: "chrome", menus: ["File", "Edit", "View", "History", "Bookmarks", "Profiles", "Tab", "Window", "Help"] },
-  firefox: { name: "Firefox", icon: "firefox", menus: ["File", "Edit", "View", "History", "Bookmarks", "Tools", "Window", "Help"] },
-  edge: { name: "Microsoft Edge", icon: "edge", menus: ["File", "Edit", "View", "History", "Favorites", "Tab", "Window", "Help"] },
-};
-
-function detectBrowser(ua: string): App {
-  if (/Edg\//.test(ua)) return BROWSERS.edge;
-  if (/Firefox\//.test(ua)) return BROWSERS.firefox;
-  if (/Chrome\//.test(ua)) return BROWSERS.chrome;
-  if (/Safari\//.test(ua)) return BROWSERS.safari;
-  return FINDER;
-}
+const app = { name: "Finder", menus: ["File", "Edit", "View", "Go", "Window", "Help"] };
 
 type Battery = { level: number; charging: boolean };
 type BatteryManager = Battery & EventTarget;
 
-type Visitor = { clock: string; today: Date | null; app: App; dark: boolean; battery: Battery | null };
+type Visitor = { clock: string; today: Date | null; dark: boolean; battery: Battery | null };
 
 function useVisitor(): Visitor {
   // Generic on the server; filled in once mounted so the markup matches during hydration.
-  const [visitor, setVisitor] = useState<Visitor>({ clock: "", today: null, app: FINDER, dark: false, battery: null });
+  const [visitor, setVisitor] = useState<Visitor>({ clock: "", today: null, dark: false, battery: null });
   useEffect(() => {
     const update = (patch: Partial<Visitor>) => setVisitor((current) => ({ ...current, ...patch }));
-    update({ app: detectBrowser(navigator.userAgent) });
 
     // The visitor's own time zone and locale, formatted the way the macOS menu bar shows them.
     const format = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -134,12 +115,59 @@ function DockIcon({ name, month = "", day = "" }: { name: string; month?: string
         <rect x="2" y="3" width="6" height="4.2" rx="0.5" fill="#fff" />
         <path d="M2.2 3.2 L5 5.5 L7.8 3.2" stroke="#1a7bf0" strokeWidth="0.5" fill="none" />
       </g>;
-    case "music":
+    case "apps":
       return <g>
-        <rect width="10" height="10" rx="2.3" fill="url(#mac-music)" />
-        <path d="M4 7.2 V3.2 L7 2.4 V6.4" stroke="#fff" strokeWidth="0.7" fill="none" strokeLinejoin="round" />
-        <circle cx="3.3" cy="7.3" r="1" fill="#fff" />
-        <circle cx="6.3" cy="6.5" r="1" fill="#fff" />
+        <rect width="10" height="10" rx="2.3" fill="#f7f7fa" />
+        {["#eaa223", "#ef5352", "#008aff", "#009eff", "#43cc87", "#ab65de", "#56d062", "#ff586a", "#fdad43"].map((fill,i) =>
+          <rect key={i} x={1.5 + i % 3 * 2.5} y={1.5 + Math.floor(i / 3) * 2.5} width="2" height="2" rx=".65" fill={fill} />)}
+      </g>;
+    case "maps":
+      return <g>
+        <rect width="10" height="10" rx="2.3" fill="#a2df7e" />
+        <path d="M1 7L9 3M3 0L7 10" stroke="white" strokeWidth="2" />
+        <path d="M3 0L7 10" stroke="#ffd15b" />
+        <circle cx="5" cy="5" r="2.3" fill="#087cff" stroke="white" strokeWidth=".7" />
+      </g>;
+    case "contacts":
+      return <g fill="#aa8d76">
+        <rect width="10" height="10" rx="2.3" fill="#e0ccb9" />
+        <circle cx="4.5" cy="3.6" r="1.65" /><path d="M1.7 8Q4.5 2.7 7.3 8Z" />
+        <path d="M8.8 2V8" stroke="#f78146" strokeWidth=".8" />
+      </g>;
+    case "reminders":
+      return <g>
+        <rect width="10" height="10" rx="2.3" fill="#fff" />
+        {["#1487ee","#ff5543","#fda100"].map((fill,i) => <g key={fill}>
+          <circle cx="2.6" cy={2.6+i*2.4} r=".93" fill={fill} />
+          <path d={`M4 ${2.6+i*2.4}H8.4`} stroke="#bdbdbd" strokeWidth=".55" />
+        </g>)}
+      </g>;
+    case "podcasts":
+      return <g>
+        <rect width="10" height="10" rx="2.3" fill="#ae42db" />
+        <circle cx="5" cy="4.6" r="3.1" fill="none" stroke="#fff" strokeWidth=".65" />
+        <circle cx="5" cy="4" r="1.1" fill="white" /><path d="M4 5.8 Q5 5 6 5.8L5.5 9H4.5Z" fill="white" />
+      </g>;
+    case "tv":
+    case "terminal":
+    case "flow":
+      return <g>
+        <rect width="10" height="10" rx="2.3" fill="#191a21" stroke="#bbb" strokeWidth=".35" />
+        <text x="5" y="6.7" fill="#fff" textAnchor="middle" style={{fontSize:5.1, fontWeight:700}}>
+          {name === "tv" ? "tv" : name === "terminal" ? ">_" : "W"}
+        </text>
+      </g>;
+    case "store":
+      return <g>
+        <rect width="10" height="10" rx="2.3" fill="url(#mac-safari)" />
+        <path d="M2.2 8L5.7 2M4.2 2L7.8 8M1.6 6.2H8.4" stroke="white" fill="none" strokeLinecap="round" />
+      </g>;
+    case "preview":
+      return <g>
+        <rect width="10" height="10" rx="2.3" fill="#e6f6ff" />
+        <rect x="1" y="1.5" width="8" height="7" rx=".8" fill="url(#mac-shot)" />
+        <path d="M5 5L8.5 9" stroke="#4d5260" />
+        <circle cx="4" cy="4.5" r="2.1" fill="#baebff" stroke="#fafafa" strokeWidth=".55" />
       </g>;
     case "notes":
       return <g>
@@ -167,18 +195,6 @@ function DockIcon({ name, month = "", day = "" }: { name: string; month?: string
         <circle cx="5" cy="5" r="1.9" fill="#fff" />
         <circle cx="5" cy="5" r="1.45" fill="#4285f4" />
       </g>;
-    case "firefox":
-      return <g>
-        <rect width="10" height="10" rx="2.3" fill="#f4f6f9" />
-        <circle cx="5" cy="5.2" r="3.9" fill="url(#mac-firefox-globe)" />
-        <path d="M2 3.4 C 2.6 1.6, 4.8 0.8, 6.6 1.6 C 5.4 1.6, 4.4 2.4, 4.4 3.4 C 6.4 3.2, 8 4.6, 7.6 6.6 C 7.2 8.6, 5 9.6, 3.2 8.8 C 1.6 8.1, 0.8 6, 1.6 4.4 Z" fill="url(#mac-firefox-fox)" />
-      </g>;
-    case "edge":
-      return <g>
-        <rect width="10" height="10" rx="2.3" fill="#f4f6f9" />
-        <circle cx="5" cy="5" r="3.9" fill="url(#mac-edge)" />
-        <path d="M2.4 6.2 C 2.4 3.8, 4.8 2.6, 6.6 3.4 C 8 4, 8.2 5.6, 7 6.2 C 6.2 6.6, 4.6 6.4, 4.4 5.4 C 4 6.8, 5.4 8.4, 7.4 8.2 C 5.2 9.4, 2.4 8.4, 2.4 6.2 Z" fill="#f4f6f9" opacity="0.92" />
-      </g>;
     case "settings":
       return <g>
         <rect width="10" height="10" rx="2.3" fill="url(#mac-settings)" />
@@ -197,16 +213,47 @@ function DockIcon({ name, month = "", day = "" }: { name: string; month?: string
   }
 }
 
-// The apps a new Mac keeps in its Dock.
-const DEFAULT_DOCK = ["finder", "safari", "messages", "mail", "photos", "calendar", "notes", "music", "settings"];
+// Columns are counted from the right, as in Finder. Only the layout and file
+// types are taken from the desktop. Labels are illustrative and safe to publish.
+const DESKTOP = [
+  [0, 0, "folder", "Work"], [0, 2, "doc", "Notes"], [0, 3, "folder", "Code"],
+  [0, 4, "folder", "Design"], [0, 5, "image", "Photo"], [0, 6, "folder", "Archive"], [0, 7, "pdf", "Resume"],
+  [1, 1.3, "folder", "Ideas"], [1, 4, "folder", "Demos"], [1, 6, "image", "Snapshot"], [1, 7, "folder", "Assets"],
+  [2, 2, "pdf", "Paper"], [2, 3, "doc", "Readme"], [2, 5, "folder", "Photos"], [2, 7, "folder", "Builds"],
+  [6, 7, "doc", "Sketch"],
+  [7, 0, "pdf", "Draft"], [7, 1, "pdf", "Slides"], [7, 2, "pdf", "Study"],
+  [7, 5, "folder", "ML"], [7, 6, "folder", "RAG"], [7, 7, "folder", "Agents"],
+  [8, 0, "folder", "Web"], [8, 7, "folder", "Labs"], [9, 0, "folder", "Books"],
+  [12, 2, "doc", "Plan"], [12, 3, "doc", "Tasks"], [12, 5, "doc", "Links"],
+  [12, 6, "doc", "Journal"], [13, 0, "doc", "To do"],
+] as const;
+
+function DesktopFiles() {
+  return <g>
+    {DESKTOP.map(([column, row, kind, label]) => (
+      <g key={label} transform={`translate(${463 - 20.4 * column} ${595 + 18.4 * row}) scale(.67)`}>
+        {kind === "folder" ? <Folder cx={0} top={0} /> :
+          kind === "image" ? <Screenshot cx={0} top={0} /> :
+          <g>
+            <path d="M-5 1H2L5 4V14H-5Z" fill="#fff" stroke="#9aa2ae" strokeWidth=".55" />
+            <path d="M2 1V4H5M-3 6H3M-3 8H3M-3 10H1" fill="none" stroke="#aabcce" strokeWidth=".7" />
+            {kind === "pdf" && <rect x="-6" y="9" width="8" height="3" rx=".65" fill="#ef5043" />}
+          </g>}
+        <Label cx={0} y={19} lines={[label]} />
+      </g>
+    ))}
+  </g>;
+}
+
+const PINNED = ["finder", "apps", "safari", "mail", "messages", "maps", "photos", "contacts",
+  "calendar", "reminders", "notes", "podcasts", "tv", "store", "settings", "chrome"];
+const DOCK = [...PINNED, "terminal", "preview", "flow"];
+const RUNNING = new Set(["finder", "chrome", "terminal", "flow"]);
 
 export default function MacDesktop({ logo }: { logo: string }) {
-  const { clock, today, app, dark, battery } = useVisitor();
-  const DOCK = app.icon ? [...DEFAULT_DOCK, app.icon] : DEFAULT_DOCK;
-  const RUNNING = new Set(["finder", app.icon ?? (app === BROWSERS.safari ? "safari" : "finder")]);
+  const { clock, today, dark, battery } = useVisitor();
   const month = today ? today.toLocaleDateString(undefined, { month: "short" }).toUpperCase() : "";
   const day = today ? String(today.getDate()) : "";
-  const isoDate = today ? `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}` : "";
   const { x, y, w } = SCREEN;
   const menuRef = useRef<SVGTextElement>(null);
   const clockRef = useRef<SVGTextElement>(null);
@@ -227,15 +274,14 @@ export default function MacDesktop({ logo }: { logo: string }) {
       setMenuCount(count);
     }
     setIconShift(Math.max(0, (clockRef.current?.getComputedTextLength() ?? 0) - CLOCK_ROOM));
-  }, [app, clock]);
+  }, [clock]);
 
-  const iconX = x + w - 18;
   const size = 10;
-  const gap = 1.6;
-  const dockW = (DOCK.length + 2) * size + (DOCK.length + 1) * gap + 3 + 6;
+  const gap = 1.8;
+  const dockW = (DOCK.length + 2) * size + (DOCK.length + 1) * gap + 6 + 6;
   const dockX = x + w / 2 - dockW / 2;
   const dockY = 745;
-  const iconLeft = (i: number) => dockX + 3 + i * (size + gap) + (i >= DOCK.length ? 3 : 0);
+  const iconLeft = (i: number) => dockX + 3 + i * (size + gap) + (i >= PINNED.length ? 3 : 0) + (i >= DOCK.length ? 3 : 0);
 
   return <g className={s.desktop} aria-hidden="true">
     <defs>
@@ -260,24 +306,6 @@ export default function MacDesktop({ logo }: { logo: string }) {
       <linearGradient id="mac-mail" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#21b5ff" />
         <stop offset="1" stopColor="#0a6dee" />
-      </linearGradient>
-      <linearGradient id="mac-music" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#fd6a83" />
-        <stop offset="1" stopColor="#f8243c" />
-      </linearGradient>
-      <linearGradient id="mac-firefox-globe" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#9059ff" />
-        <stop offset="1" stopColor="#3a1d8f" />
-      </linearGradient>
-      <linearGradient id="mac-firefox-fox" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#ffbd4f" />
-        <stop offset="0.5" stopColor="#ff7139" />
-        <stop offset="1" stopColor="#e31587" />
-      </linearGradient>
-      <linearGradient id="mac-edge" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#36c26b" />
-        <stop offset="0.5" stopColor="#1a9fd9" />
-        <stop offset="1" stopColor="#1250a8" />
       </linearGradient>
       <clipPath id="mac-menus"><rect x="186" y="582" width="126" height="9" /></clipPath>
       <linearGradient id="mac-settings" x1="0" y1="0" x2="0" y2="1">
@@ -310,11 +338,7 @@ export default function MacDesktop({ logo }: { logo: string }) {
     </g>
     <text ref={clockRef} x={x + w - 5} y={y + 6.3} textAnchor="end" className={s.clock}>{clock}</text>
 
-    {/* Desktop: a screenshot taken today, like on most Macs */}
-    {today && <g>
-      <Screenshot cx={iconX} top={596} />
-      <Label cx={iconX} y={614.2} lines={["Screenshot", isoDate]} />
-    </g>}
+    <DesktopFiles />
 
     {/* Pointer */}
     <path d="M0 0 V8.6 L2.1 6.6 L3.5 9.8 L4.9 9.2 L3.5 6.1 L6.3 6.1 Z" fill="#111" stroke="#fff" strokeWidth="0.5" strokeLinejoin="round" transform="translate(352 668) scale(0.9)" />
@@ -327,10 +351,11 @@ export default function MacDesktop({ logo }: { logo: string }) {
       <DockIcon name={name} month={month} day={day} />
       {RUNNING.has(name) && <circle cx="5" cy="11.6" r="0.55" fill="#fff" opacity="0.85" />}
     </g>)}
-    <line x1={iconLeft(DOCK.length) - 2.3} y1={dockY + 2.5} x2={iconLeft(DOCK.length) - 2.3} y2={dockY + 11.5} stroke="#fff" strokeOpacity="0.4" strokeWidth="0.4" />
+    {[PINNED.length, DOCK.length].map(i => <line key={i} x1={iconLeft(i) - 2.4} y1={dockY + 2.5}
+      x2={iconLeft(i) - 2.4} y2={dockY + 11.5} stroke="#fff" strokeOpacity="0.4" strokeWidth="0.4" />)}
     <g transform={`translate(${iconLeft(DOCK.length)} ${dockY + 1.6})`}>
       <rect x="0.3" y="0.6" width="10" height="10" rx="2.3" fill="#000" opacity="0.12" />
-      <Folder cx={5} top={-1.6} arrow />
+      <g transform="translate(5 0) scale(.72)"><Folder cx={0} top={0} arrow /></g>
     </g>
     <g transform={`translate(${iconLeft(DOCK.length + 1)} ${dockY + 1.6})`}>
       <DockIcon name="trash" />

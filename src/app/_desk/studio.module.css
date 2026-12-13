@@ -1,0 +1,196 @@
+/* The illustrated wall ends where the desk and interactive objects meet. */
+.home {
+  --cream: #fff2d7;
+  --gold: #ffc674;
+  --desk-copy: #f3ebde;
+  --gutter: clamp(28px,4.1vw,94px);
+  position:relative;
+  isolation:isolate;
+  background:#101a30;
+  min-height:100svh;
+}
+.home button, .home a { -webkit-tap-highlight-color:transparent; }
+.links { display:flex; align-items:center; }
+.edit, .links a {
+  display:flex; justify-content:center; align-items:center; width:42px; height:40px; border-radius:40px;
+  transition:color .2s, background-color .2s, transform .2s;
+}
+.edit[aria-pressed=true] {color:var(--gold);}
+.edit svg, .links svg { stroke-width:1.7; }
+/* The original desk used 10% of the room beneath a 64px header. */
+.room { --desk-h:clamp(72px, calc(10svh - 6.4px), 96px); position:relative; height:max(100svh,600px); overflow:hidden; }
+@media(max-width:900px) { .room { --desk-h:44px; } }
+.sky, .art, .art canvas, .viewport, .scene {
+  position:absolute; inset:0; width:100%; height:100%;
+}
+/* Crop the baked-in table at the wall seam. */
+.sky { bottom:var(--desk-h); height:auto; overflow:hidden; }
+.art {
+  height:122.5%;
+  background:radial-gradient(ellipse 50% 42% at 11% 83%, #ffd49524, transparent),
+    url(/concepts/desk/delhi-evening.webp) center top/100% 100% no-repeat;
+}
+.scene { --rack-y:0px; --rack-x:0px; }
+.stage { position:absolute; width:100%; bottom:var(--desk-h); aspect-ratio:2046/800; }
+.stage [data-edit-id="pegboard"], .stage [data-edit-id="polaroid-series"] { translate:var(--rack-x) var(--rack-y); }
+.stage [role=button] { cursor:pointer; }
+.stage [data-edit-id][role=button] > g { transition:translate .26s ease-out,filter .26s; }
+.stage [data-edit-id][role=button]:is(:hover,:focus-visible) > g { translate:0 -4px; filter:drop-shadow(0 1px 8px #ffce808a); }
+.stage [data-edit-id="pegboard"] { filter:drop-shadow(2px 6px 9px #07081885); }
+.intro {
+  position:absolute; z-index:3; top:36.5%; translate:0 -50%; left:var(--gutter); color:#fff1d5;
+  text-shadow:0 2px 18px #100c2129;
+}
+.greeting {
+  display:block; width:3.48em; height:1em; margin-left:.04em; padding:0;
+  font-size:clamp(30px,min(3vw,5.4vh),65px);
+  color:var(--gold); transform:rotate(-4deg);
+}
+.greeting > svg {width:100%; height:100%; overflow:visible;}
+.intro h1 {
+  font:520 clamp(56px,5.85vw,150px)/1.08 var(--desk-display);
+  letter-spacing:-.043em; font-variation-settings:"opsz" 64, "SOFT" 45; white-space:nowrap;
+  margin:clamp(8px,1.35vh,22px) 0 clamp(14px,2vh,28px) -.045em;
+}
+.intro h1 span { position:relative; color:var(--gold); }
+.intro h1 svg { position:absolute; width:.29em; height:.29em; top:.075em; right:-.23em; stroke-width:1; fill:currentColor; animation:glint 4.2s ease-in-out infinite; }
+@keyframes glint { 0%,100% { transform:rotate(-9deg) scale(.84); } 55% { transform:rotate(15deg) scale(1.12); } }
+.summary { max-width:21em; text-wrap:balance; font-size:clamp(17px,1.45vw,38px); line-height:1.5; letter-spacing:-.012em; color:var(--desk-copy); }
+.links { margin:clamp(16px,2.5vh,32px) 0 0 -10px; gap:8px; }
+.links a { color:#eee7da; }
+.links a:hover { color:var(--gold); transform:translateY(-3px); }
+.links svg { width:23px; height:23px; }
+.swipe {
+  display:flex; align-items:center; gap:10px; font-size:14px; font-weight:560; height:44px; padding:0 6px;
+  position:absolute; left:var(--gutter); bottom:3.4%; text-shadow:0 1px 5px #271100, 0 1px 8px #271100;
+}
+.swipe { display:none; }
+.finder {
+  position:fixed; width:min(520px,94%); padding:0; max-height:76dvh; margin:auto; color:#fff5de;
+  background:#141d31; border-radius:21px; border:1px solid #f2dfc23b; box-shadow:0 20px 120px #050919b3;
+}
+.finder::backdrop { background:#080f21a8; backdrop-filter:blur(8px); }
+.searchBar { display:flex; align-items:center; gap:14px; padding:9px 12px 9px 22px; border-bottom:1px solid #f2dfc226; }
+.searchBar input { flex:1; background:transparent; height:48px; min-width:0; color:inherit; outline:0!important; font-size:18px; }
+.searchBar button {padding:12px;}
+.options { padding:9px; max-height:min(53dvh,440px); overflow:auto; overscroll-behavior:contain; }
+.options button { display:flex; width:100%; padding:12px 14px; font-size:16px; align-items:center; gap:14px; text-align:left; border-radius:12px; }
+.options p { padding:18px 14px; }
+.options small { color:#bac3d5; margin-left:auto; }
+.options button:hover { background:#25314b; }
+.options button[aria-selected=true] { background:#ffc674; color:#121c31; }
+.options button[aria-selected=true] small { color:#42311b; }
+
+@media(min-aspect-ratio: 16/10) and (min-width: 901px) {
+  .intro { top:33.5%; }
+  .intro h1 { font-size:min(5.85vw,10.4vh); margin:6px 0 12px -.045em; }
+  .summary {font-size:min(1.5vw,2.62vh);}
+  .links {margin-top:2vh;}
+}
+@media(min-aspect-ratio: 19/10) and (min-width: 901px) {
+  .room {height:max(100svh,45vw,600px);}
+  .intro {top:31.5%;}
+}
+@media(max-width:1150px) {
+  .intro h1 {font-size:5.85vw;}
+}
+@media(max-width:699px), (max-width:900px) and (max-aspect-ratio: 1.1999), (max-aspect-ratio:1/1) {
+  .home {--gutter:6vw;}
+  .room {
+    --lower:clamp(344px,min(58svh,100svh - 313px),736px);
+    --intro-area:max(313px,calc(100svh - var(--lower)));
+    height:calc(var(--intro-area) + var(--lower));
+    background:linear-gradient(140deg,#0f192d,#1a2743 52%,#182039);
+  }
+  .intro {top:calc(var(--intro-area) * .5 + 34px); left:var(--gutter); right:var(--gutter);}
+  .intro h1 {font-size:min(14.7vw,86px); margin:6px 0 14px -.045em;}
+  .greeting {font-size:clamp(31px,7.9vw,46px);}
+  .summary {font-size:clamp(16px,4.35vw,22px); max-width:24em;}
+  .links {margin-top:12px;}
+  .viewport {top:auto;bottom:0;height:var(--lower);}
+  .sky {top:auto;height:calc(var(--lower) - var(--desk-h));}
+  .sky {mask-image:linear-gradient(transparent,#000 22%);}
+  .art { width:136%; left:auto; right:0; }
+  .viewport {overflow-x:auto; overflow-y:hidden; scrollbar-width:none; overscroll-behavior-x:contain;}
+  .viewport::-webkit-scrollbar {display:none;}
+  .scene {width:max(calc(1.94 * var(--lower)), min(225vw,890px), 108vw);}
+  .swipe {display:flex; left:auto; right:var(--gutter); pointer-events:none; font-size:13px; gap:6px; }
+  .swipe { bottom:0; height:calc(var(--desk-h) - 12px); padding:0; }
+  .stage [data-edit-id="speaker"] > g > g[aria-hidden] {display:none;}
+}
+@media(max-width:365px) {
+  .intro h1 {font-size:13.8vw;}
+}
+@media(prefers-reduced-motion:reduce){
+  .home *, .home *::before, .home *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  .greeting > svg path {
+    stroke-dasharray:1 1; animation:writeChalk .1s ease-in-out both;
+  }
+  .intro h1 {animation:arrive .55s ease-out 1.6s both;}
+  .intro .summary {animation:arrive .48s ease-out 1.77s both;}
+  .intro .links {animation:arrive .42s ease-out 1.88s both;}
+  .intro .links:focus-within, .home[data-editing] .intro > * {animation:none;}
+}
+@keyframes writeChalk {
+  from {stroke-dashoffset:1; opacity:0;}
+  4% {opacity:1;}
+  to {stroke-dashoffset:0; opacity:1;}
+}
+@keyframes arrive {
+  from {opacity:0; transform:translateY(8px);}
+  to {opacity:1; transform:translateY(0);}
+}
+@media(max-width:1150px) and (min-width:901px) {
+ .summary {font-size:1.63vw;}
+}
+@media(max-width:699px), (max-width:900px) and (max-aspect-ratio: 1.1999), (max-aspect-ratio:1/1) {
+  .sky {mask-image:linear-gradient(transparent,#000 16%);}
+  .intro {pointer-events:none;}
+  .intro :is(a,button) {pointer-events:auto;}
+  .intro h1 {font-size:min(14.3vw,86px);}
+}
+@media(max-width:900px) and (max-height:780px) and (max-aspect-ratio:1.1999), (max-width:699px) and (max-height:780px) {
+  .intro h1 {font-size:min(14vw,61px); margin:4px 0 10px -.045em;}
+  .intro .summary {font-size:16px;}
+  .links {margin-top:8px;}
+  .greeting {font-size:29px;}
+}
+@media(max-width:480px) and (max-height:735px) {
+  .room {--intro-area:293px; --lower:max(324px,calc(100svh - 293px));}
+  .scene {width:max(calc(1.94 * var(--lower)), min(207vw,785px));}
+  .intro {top:172px;}
+}
+@media(min-width:601px) and (max-width:900px) and (max-aspect-ratio:1.1999) {
+  .art {width:158%;}
+  .intro h1 {font-size:min(11.4vw,76px);}
+}
+
+
+/* Leave space below the social links on short screens. Anchor the books to the wood. */
+@media (min-width:700px) and (min-aspect-ratio: 19/10) {
+  .stage [data-edit-id="lamp-books"] > g {
+    transform-box: fill-box;
+    transform-origin: left bottom;
+    scale: .87;
+  }
+}
+
+/* At narrow landscape widths keep the whole scene reachable in one place. */
+@media(min-width:700px) and (max-width:900px) and (min-aspect-ratio:1.2) {
+  .room {height:max(100svh,434px);}
+  .intro {top:33%;left:var(--gutter);}
+  .intro h1 {font-size:5.55vw; margin-block:4px 6px;}
+  .greeting {font-size:24px;}
+  .summary {font-size:clamp(12px,1.72vw,14px);}
+  .links {margin-top:3px;}
+  .links a {height:32px; width:36px;}
+  .links svg {width:16px;}
+}
+@media(min-width:901px) and (min-aspect-ratio:1/1) {
+  .intro { margin-left:var(--dx); margin-top:var(--dy); scale:var(--scale); rotate:var(--rotation); }
+  .stage [data-edit-id="intro"] {translate:0 var(--label-y);}
+}
+.home[data-editing] .intro, .home[data-editing] .intro * {pointer-events:none;}

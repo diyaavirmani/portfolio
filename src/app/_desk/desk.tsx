@@ -1,27 +1,31 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
-import { FileText, Github, Linkedin, Mail, MapPin } from "lucide-react";
+import { Github, Linkedin, Mail, Sparkle, Pencil, MoveHorizontal } from "lucide-react";
 import { profile } from "./content";
 import { SonySpeaker } from "./desk-objects";
 import { ClickableCalendar } from "./calendar-planner";
 import SpriteZeroCan from "./sprite-zero-can";
 import { SpeakerPlayer } from "./speaker-player";
-import { SiteNav } from "./site-panels";
+import { DeskActions, type Trigger } from "./desk-actions";
+import { Finder, EveningSky, usePanorama } from "./studio";
+import ui from "./studio.module.css";
+import { SiteNav, type PanelId } from "./site-panels";
 import PlatformSign from "./platform-sign";
 import WallFrame from "./wall-frame";
 import KeyClicker from "./key-clicker";
 import MacDesktop from "./mac-desktop";
+import ChalkGreeting from "./chalk-greeting";
 import { OldLaptop } from "./old-laptop";
 import { PenCup } from "./pen-note";
-import LampBooks, { STACK_HEIGHT } from "./lamp-books";
+import LampBooks from "./lamp-books";
 import WallDisplay from "./wall-display";
 import CubbyBookshelf from "./bookshelf";
 import PolaroidSeries from "./polaroid-series";
 import DigitalClock from "./digital-clock";
-import { Editable, Layer, LayoutProvider, transformOf, useDeskLayout, useEditableProps } from "./editable";
+import { Editable, Layer, LayoutProvider, useDeskLayout, useEditableProps } from "./editable";
 import type { EditableId } from "./editable-ids";
 
 // Edit mode is a design tool for development only; production builds never load it.
@@ -39,29 +43,9 @@ function seeded(seed: number) {
 const APPLE_LOGO = "M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701";
 
 // Where Diya's introduction sits on the wall (drawing units). The text itself is HTML laid over this box.
-const INTRO_BOX = { x: 510, y: 44, w: 580, h: 400 };
+const INTRO_BOX = { x: -117, y: 55, w: 680, h: 370 };
 
-const QUOTE = { lines: ["The more I study, the more insatiable", "do I feel my genius for it to be."], author: "Ada Lovelace" };
-// The quote is staggered: each line starts under the middle of the one above. Widths are the
-// lines' natural lengths in Fraunces italic (opsz 144) at 20 units, locked with textLength.
-const Q_X = 54;
-const Q_W1 = 293;
-const Q_W2 = 233.1;
-
-// The quote inks in quickly as the page opens, one letter after another (about 1.5 s in all).
-const INK_STEP = 0.014;
-const INK_LINE_1 = 0.2;
-const INK_LINE_2 = 0.75;
-const INK_AUTHOR = 1.25;
-
-// The rest of the opening, in seconds from page load: the lamp, then the MacBook start-up (Apple
-// logo, then "hello", then the desktop; timed in desk.module.css), then the Sprite can.
-const LAMP_ON_AT = 1.8;
 const CAN_OPEN_AT = 9;
-
-function inked(text: string, start: number, Tag: "tspan" | "span") {
-  return Array.from(text).map((char, i) => <Tag key={i} className={s.ink} style={{ animationDelay: `${(start + i * INK_STEP).toFixed(2)}s` }}>{char}</Tag>);
-}
 
 const SKYLINE_BACK: [number, number, number][] = [[62, 400, 64], [126, 386, 42], [166, 398, 58], [226, 382, 48], [272, 396, 56], [326, 390, 52]];
 const SKYLINE_FRONT: [number, number, number][] = [[62, 372, 32], [94, 338, 28], [122, 384, 38], [160, 304, 30], [190, 356, 42], [232, 322, 30], [262, 370, 40], [302, 342, 30], [332, 388, 46]];
@@ -142,44 +126,7 @@ function useCanPsst() {
   }, []);
 }
 
-// The introduction is real HTML (readable, with working links) laid over the room. It follows the
-// "intro" box in the drawing, so moving or resizing that box in edit mode carries the text with it.
-function useIntroAnchor(svgRef: RefObject<SVGSVGElement>, introRef: RefObject<HTMLDivElement>, scale: number, editing: boolean) {
-  useLayoutEffect(() => {
-    const svg = svgRef.current;
-    const intro = introRef.current;
-    const room = intro?.parentElement;
-    if (!svg || !intro || !room) return;
-    let frame = 0;
-    const place = () => {
-      const anchor = svg.querySelector("[data-intro-anchor]");
-      if (!anchor || getComputedStyle(intro).position !== "absolute") return;
-      const box = anchor.getBoundingClientRect();
-      const base = room.getBoundingClientRect();
-      intro.style.setProperty("--intro-cx", `${box.left + box.width / 2 - base.left}px`);
-      intro.style.setProperty("--intro-top", `${box.top - base.top}px`);
-      intro.style.setProperty("--intro-k", String(scale));
-    };
-    // While arranging, follow the box every frame so the text tracks a drag.
-    const follow = () => {
-      place();
-      frame = requestAnimationFrame(follow);
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(svg);
-    if (editing) frame = requestAnimationFrame(follow);
-    return () => {
-      observer.disconnect();
-      cancelAnimationFrame(frame);
-    };
-  }, [svgRef, introRef, scale, editing]);
-}
-
 /* ---------- The room ---------- */
-
-// The lamp stands on a stack of books, so it, its light and its cable are raised by this much.
-const LAMP_LIFT = STACK_HEIGHT - 4;
 
 // A small heart, centred on (x, y), about 2s wide.
 const heart = (x: number, y: number, size: number) =>
@@ -231,9 +178,7 @@ function Earbud({ x, y, angle, speaker }: { x: number; y: number; angle: number;
 function PookieMug({ id }: { id: EditableId }) {
   const text = useEditableProps(id, { small: "YOU ARE MY", big: "POOKIE" });
   return <Editable id={id}>
-    <g transform="translate(132 0)">
-      <ellipse cx="500" cy="731" rx="29" ry="3.6" fill="#3a3326" />
-      <PenCup />
+    <PenCup>
       <path d="M530 745 C 549 745, 549 783, 530 783" stroke="#e6dfd1" strokeWidth="7" fill="none" />
       <path d="M530 745 C 549 745, 549 783, 530 783" stroke="#fffdf8" strokeWidth="2" fill="none" opacity="0.6" transform="translate(-1 -1)" />
       <rect x="470" y="730" width="60" height="68" rx="7" fill="#f7f3ea" />
@@ -268,66 +213,12 @@ function PookieMug({ id }: { id: EditableId }) {
       <text x="497" y="791" textAnchor="middle" className={s.mugBig}>{text.big}</text>
       <rect x="470" y="730" width="60" height="68" rx="7" fill="url(#desk-mug-shade)" />
       <ellipse cx="502" cy="799" rx="34" ry="2.8" fill="#000" opacity="0.3" />
-    </g>
+    </PenCup>
   </Editable>;
 }
 
-/* ---------- Quote ---------- */
-
-// The quote's second line starts under the middle of the first. The default lines use their
-// measured widths; edited text is measured in the browser.
-function QuoteLines() {
-  const text = useEditableProps("quote", { line1: QUOTE.lines[0], line2: QUOTE.lines[1], author: QUOTE.author });
-  const isDefault = text.line1 === QUOTE.lines[0] && text.line2 === QUOTE.lines[1];
-  const first = useRef<SVGTextElement>(null);
-  const second = useRef<SVGTextElement>(null);
-  const [widths, setWidths] = useState<[number, number]>([Q_W1, Q_W2]);
-  useLayoutEffect(() => {
-    if (isDefault) {
-      setWidths([Q_W1, Q_W2]);
-      return;
-    }
-    setWidths([first.current?.getComputedTextLength() ?? Q_W1, second.current?.getComputedTextLength() ?? Q_W2]);
-  }, [isDefault, text.line1, text.line2]);
-  const [w1, w2] = widths;
-  return <g className={s.svgQuote} transform="translate(49.2 48) scale(0.9) translate(-54 -100)">
-    <text ref={first} x={Q_X} y="120" textLength={isDefault ? Q_W1 : undefined} lengthAdjust="spacing" className={s.svgQuoteLine}>{inked(text.line1, INK_LINE_1, "tspan")}</text>
-    <text ref={second} x={Q_X + w1 / 2} y="152" textLength={isDefault ? Q_W2 : undefined} lengthAdjust="spacing" className={s.svgQuoteLine}>{inked(text.line2, INK_LINE_2, "tspan")}</text>
-    <text x={Q_X + w1 / 2 + w2 / 2} y="180" className={s.svgQuoteAuthor}>{inked(`— ${text.author}`, INK_AUTHOR, "tspan")}</text>
-  </g>;
-}
-
-// The lamp's light follows wherever the lamp itself has been moved, resized or turned in edit mode.
-function LampGlow() {
-  const { layout } = useDeskLayout();
-  return <g transform={transformOf(layout.lamp)}>
-    <g className={s.lampLight} transform={`translate(216 ${-LAMP_LIFT})`}>
-      <circle cx="626" cy="664" r="320" fill="url(#desk-glow)" />
-      <path d={`M602 670 L662 654 L760 ${800 + LAMP_LIFT} L340 ${800 + LAMP_LIFT} Z`} fill="url(#desk-cone)" />
-    </g>
-  </g>;
-}
-
-function Room({ time, svgRef, lampOn, onToggleLamp, frame }: { time: { h: number; m: number } | null; svgRef: RefObject<SVGSVGElement>; lampOn: boolean; onToggleLamp?: () => void; frame: { x: number; width: number } }) {
-  // Hovering the wall switch shows a small reminder above it, drawn as HTML like Clawd's greeting.
-  const [switchHint, setSwitchHint] = useState<{ x: number; y: number; host: Element } | null>(null);
-
-  useEffect(() => {
-    if (!switchHint) return;
-    const hide = () => setSwitchHint(null);
-    window.addEventListener("scroll", hide, { passive: true });
-    return () => window.removeEventListener("scroll", hide);
-  }, [switchHint]);
-
-  const showSwitchHint = (event: MouseEvent<SVGGElement>) => {
-    const plate = event.currentTarget;
-    const host = plate.closest(`.${s.root}`);
-    if (!host || host.hasAttribute("data-editing")) return;
-    const box = plate.getBoundingClientRect();
-    setSwitchHint({ x: box.left + box.width / 2, y: box.top, host });
-  };
-
-  return <svg ref={svgRef} className={s.roomSvg} viewBox={`${frame.x} 0 ${frame.width} 800`} role="img" aria-label="An illustrated evening study. On the left, a black wire grid hung on two clear hooks, with a strand of tiny warm lights wound through it: Diya's prints of Lionel Messi, a Dear Zindagi poster, Snoopy in a graduation cap and a G:YM card held by wooden clothespins, a black-and-white photo-booth strip of Diya, sunglasses hooked over a wire, a Platform 9¾ ticket, an index card reading git commit -m “the messy middle”, a beaded friendship bracelet and an evil-eye keyring. In the middle, a large window over a pixel-art city, under a swirling night sky. On the right, a framed All Too Well lyrics poster in a slim black frame, a Platform 9¾ sign on a wrought-iron bracket with a pothos trailing past it, a white digital clock on a small wooden ledge showing the time, date and day in New Delhi, above three floating wooden shelves holding Diya's recommended books: the seven Harry Potter books, To Kill a Mockingbird and And Then There Were None; The Housemaid face-out beside Never Lie, The Perfect Son, Then She Was Gone and The Family Upstairs, with Matthew Perry's memoir and Maybe You Should Talk to Someone lying flat; and It Ends with Us face-out beside Lauren Asher's Fine Print series, The Love Hypothesis, Twisted Love and Better Than the Movies. A black-and-white photo-booth strip of Diya, held by a mini clothespin on a length of twine between two nails, running a selfie on a MacBook screen in a classroom and two mirror selfies. On the desk: a cube of sticky notes, a silver MacBook with pink wired earphones plugged into it and lying on the desk, showing a macOS desktop that mirrors the visitor's own Mac: their clock, the browser they are using, their battery and a screenshot from today, beside it a can of Sprite Zero Sugar that pops and fizzes when hovered, a white mug with an orange cartoon cat that says YOU ARE MY POOKIE, used as a pen stand (click a pen to leave Diya a note) full of pens and a ruler, Clawd the pixel desk buddy, a clear 4-key clicker keychain with blue switches, a desk lamp standing on a stack of Diya's books (Harry Potter and the Order of the Phoenix, It Ends with Us, To Kill a Mockingbird, The Housemaid, Maybe You Should Talk to Someone and Then She Was Gone) that switches on as the page opens, the MacBook starting up after it and the Sprite can opening once the desktop appears, plugged into a switchboard on the wall, a desk calendar showing the current month (click it to open Diya's full calendar with India's holidays and her birthday), Diya's old silver Lenovo standing closed in a vertical stand, its lid covered in stickers, a stack of books with round glasses on top, a notebook and pencil, a crumpled ball of paper, and a black Sony speaker that plays a few of Diya's songs when clicked, with a handwritten note on the desk's edge saying keep listening and exploring." preserveAspectRatio="xMidYMax slice">
+function Room({ time, svgRef, frame }: { time: { h: number; m: number } | null; svgRef: RefObject<SVGSVGElement>; frame: { x: number; width: number } }) {
+  return <svg ref={svgRef} className={s.roomSvg} viewBox={`${frame.x} 0 ${frame.width} 800`} role="group" aria-label="Diya’s interactive desk in New Delhi" preserveAspectRatio="xMidYMax slice">
     <defs>
       <linearGradient id="desk-sky" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stopColor="#0f1739" />
@@ -350,15 +241,6 @@ function Room({ time, svgRef, lampOn, onToggleLamp, frame }: { time: { h: number
         <stop offset="0.9" stopColor="#7a4c49" />
         <stop offset="1" stopColor="#5f3a38" />
       </linearGradient>
-      <linearGradient id="desk-cone" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#ffd88f" stopOpacity="0.55" />
-        <stop offset="1" stopColor="#ffd88f" stopOpacity="0" />
-      </linearGradient>
-      <radialGradient id="desk-glow" cx="0.5" cy="0.5" r="0.5">
-        <stop offset="0" stopColor="#ffcf7d" stopOpacity="0.55" />
-        <stop offset="0.45" stopColor="#f2b45a" stopOpacity="0.18" />
-        <stop offset="1" stopColor="#f2b45a" stopOpacity="0" />
-      </radialGradient>
       <radialGradient id="desk-moon-halo" cx="0.5" cy="0.5" r="0.5">
         <stop offset="0" stopColor="#ffe9b0" stopOpacity="0.5" />
         <stop offset="1" stopColor="#ffe9b0" stopOpacity="0" />
@@ -383,9 +265,6 @@ function Room({ time, svgRef, lampOn, onToggleLamp, frame }: { time: { h: number
       <filter id="desk-print-shadow" x="-15%" y="-15%" width="135%" height="140%"><feGaussianBlur stdDeviation="1.8" /></filter>
       <linearGradient id="desk-shelf-shadow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#000" stopOpacity="0.45" /><stop offset="1" stopColor="#000" stopOpacity="0" /></linearGradient>
       <filter id="desk-soft-shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="4" /></filter>
-      <linearGradient id="desk-lamp-metal" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#1c2c23" /><stop offset="0.45" stopColor="#4b735f" /><stop offset="1" stopColor="#22362b" /></linearGradient>
-      <linearGradient id="desk-lamp-shade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#557f6b" /><stop offset="0.5" stopColor="#2e4a3c" /><stop offset="1" stopColor="#1b2b22" /></linearGradient>
-      <radialGradient id="desk-lamp-joint" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stopColor="#9cc0ac" /><stop offset="1" stopColor="#2a4236" /></radialGradient>
       <linearGradient id="desk-mug-shade" x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stopColor="#000" stopOpacity="0.22" />
         <stop offset="0.2" stopColor="#000" stopOpacity="0" />
@@ -480,7 +359,7 @@ function Room({ time, svgRef, lampOn, onToggleLamp, frame }: { time: { h: number
     {/* The box Diya's introduction follows, so edit mode can move and resize the text */}
     <Editable id="intro"><rect data-intro-anchor="" x={INTRO_BOX.x} y={INTRO_BOX.y} width={INTRO_BOX.w} height={INTRO_BOX.h} className={s.introAnchor} /></Editable>
 
-    <WallDisplay id="pegboard" quote={<Editable id="quote"><QuoteLines /></Editable>} />
+    <WallDisplay id="pegboard" quote={null} />
 
     {/* Diya's own photo-booth strip, after the rack so it hangs in front of it by default */}
     <Editable id="polaroid-series"><PolaroidSeries x={70} y={300} /></Editable>
@@ -489,12 +368,6 @@ function Room({ time, svgRef, lampOn, onToggleLamp, frame }: { time: { h: number
     <Editable id="bookshelf">
     <g transform="translate(604 150)"><CubbyBookshelf /></g>
     </Editable>
-
-    {/* Moonlight from the window when the lamp is off */}
-    <Editable id="moonlight" className={s.passThrough}><path className={s.moonbeam} d="M650 607 L1110 607 L1240 800 L610 800 Z" fill="#b9cdf5" /></Editable>
-
-    {/* Lamp light */}
-    <Editable id="lamp-glow" className={s.passThrough}><LampGlow /></Editable>
 
     {/* A cube of sticky notes */}
     <Editable id="sticky-cube">
@@ -569,60 +442,14 @@ function Room({ time, svgRef, lampOn, onToggleLamp, frame }: { time: { h: number
     {/* Clawd, Diya's desk buddy */}
     <Editable id="clawd"><Clawd /></Editable>
 
-    {/* Beside the MacBook: a can of Sprite Zero Sugar that pops and fizzes when you hover it */}
+    {/* Sprite Zero sits between the MacBook and the pen cup. */}
     <Editable id="sprite-can"><SpriteZeroCan x={566} y={800} scale={0.9} /></Editable>
 
-    {/* Desk lamp */}
-    {/* Diya's 4-key clicker keychain, between the Sprite can and the lamp */}
+    {/* Diya's four-key clicker beside the speaker */}
     <Editable id="key-clicker"><KeyClicker x={700} y={800} /></Editable>
 
-    {/* The stack of Diya's books the lamp stands on */}
+    {/* Illustrated book spines at the far left of the desk */}
     <Editable id="lamp-books"><LampBooks x={920} y={800} /></Editable>
-
-    <Editable id="lamp">
-    <g className={s.lamp} transform={`translate(216 ${-LAMP_LIFT})`}>
-      <ellipse cx="704" cy="797" rx="60" ry="6" fill="#000" opacity="0.34" filter="url(#desk-print-shadow)" />
-      <path d="M660 796 C 662 778, 746 778, 748 796 Z" fill="url(#desk-lamp-metal)" />
-      <path d="M668 790 C 674 782, 734 782, 740 790" stroke="#8ab29b" strokeOpacity="0.45" strokeWidth="1.5" fill="none" />
-      <rect x="698" y="770" width="12" height="12" rx="3" fill="#1f3128" />
-      <path d="M704 774 L746 708 L664 646" stroke="#26392f" strokeWidth="9" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M702 772 L743 707 L663 645" stroke="#79a48c" strokeOpacity="0.5" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="746" cy="708" r="9" fill="url(#desk-lamp-joint)" />
-      <circle cx="704" cy="774" r="7" fill="url(#desk-lamp-joint)" />
-      <path d="M636 618 L700 644 L674 698 L600 678 Z" fill="url(#desk-lamp-shade)" />
-      <path d="M636 618 L700 644 L694 656 L628 630 Z" fill="#4a7260" />
-      <path d="M603 677 L673 696" stroke="#13201a" strokeWidth="2.2" strokeLinecap="round" />
-      <ellipse className={s.bulb} cx="638" cy="688" rx="38" ry="9" transform="rotate(16 638 688)" fill="#ffe2a3" />
-    </g>
-    </Editable>
-
-    {/* Switchboard on the wall: the lamp's rocker switch (red mark shows when it's on) and the
-        socket its plug sits in; clicking the plate switches the lamp. The cable runs to the lamp. */}
-    <Editable id="switchboard">
-      <g className={`${s.lampSwitch}${onToggleLamp ? "" : ` ${s.lampSwitchIdle}`}`} onClick={onToggleLamp} onMouseEnter={showSwitchHint} onMouseLeave={() => setSwitchHint(null)} data-lamp-switch={lampOn ? "on" : "off"}>
-        <rect x="999" y="639" width="78" height="56" rx="5" fill="#000" opacity="0.2" />
-        <rect x="996" y="636" width="78" height="56" rx="5" fill="#f4f1ea" stroke="#d9d3c4" strokeWidth="1.5" />
-        <rect x="1004" y="644" width="22" height="40" rx="3" fill="#e9e4d8" />
-        <g className={s.switchOn}>
-          <rect x="1007" y="647" width="16" height="34" rx="2" fill="#fbfaf6" />
-          <rect x="1007" y="664" width="16" height="17" rx="2" fill="#e2ddd0" />
-          <rect x="1010" y="650" width="10" height="3" rx="1.5" fill="#e0473f" />
-        </g>
-        <g className={s.switchOff}>
-          <rect x="1007" y="647" width="16" height="34" rx="2" fill="#fbfaf6" />
-          <rect x="1007" y="647" width="16" height="17" rx="2" fill="#e2ddd0" />
-        </g>
-        <circle cx="1052" cy="664" r="16" fill="#e9e4d8" />
-        <rect x="1042" y="651" width="20" height="26" rx="4" fill="#fbfaf6" stroke="#d6d1c4" strokeWidth="1" />
-        <g stroke="#d6d1c4" strokeWidth="1">
-          <line x1="1046" y1="658" x2="1058" y2="658" />
-          <line x1="1046" y1="662" x2="1058" y2="662" />
-        </g>
-        <rect className={s.switchHover} x="993" y="633" width="84" height="62" rx="7" fill="none" stroke="#f2b45a" strokeWidth="2" />
-      </g>
-      {switchHint && createPortal(<span className={s.switchHint} style={{ left: switchHint.x, top: switchHint.y }} aria-hidden="true">switch it off when you&apos;re away</span>, switchHint.host)}
-      <path d={`M1052 677 C 1050 707, 1002 709, 962 ${792 - LAMP_LIFT}`} stroke="#1d2333" strokeWidth="3" fill="none" strokeLinecap="round" />
-    </Editable>
 
     {/* Diya's old Lenovo in a vertical stand at the back of the desk, its stickered lid to the room */}
     <Editable id="old-laptop"><OldLaptop x={1223} y={800} scale={0.9} /></Editable>
@@ -680,7 +507,7 @@ function Room({ time, svgRef, lampOn, onToggleLamp, frame }: { time: { h: number
       <path d="M1432 781 L1440 786 L1447 779 M1436 793 L1441 786 L1449 791 M1431 789 L1440 786" stroke="#c9bfa9" strokeWidth="1.2" fill="none" strokeLinejoin="round" />
     </Editable>
 
-    {/* A desk calendar that always shows the current month, beside the lamp */}
+    {/* A desk calendar beside the pen cup */}
     <Editable id="calendar"><ClickableCalendar x={1012} y={800} scale={0.72} /></Editable>
 
     {/* Sony speaker: click it to play one of Diya's songs */}
@@ -693,41 +520,6 @@ function Room({ time, svgRef, lampOn, onToggleLamp, frame }: { time: { h: number
 
 /* ---------- Page ---------- */
 
-// The room is drawn on a 1600×800 canvas, but objects can be dragged past its edges in edit mode.
-// Widen the frame to take in every placed object (never narrower than the canvas), so nothing is
-// cut off at any screen width. Decorative light shapes don't count, and the frame holds still while
-// editing so the room doesn't rescale under the pointer.
-const FRAME_IGNORE = new Set(["lamp-glow", "moonlight"]);
-
-function useRoomFrame(svgRef: RefObject<SVGSVGElement>, layout: unknown, editing: boolean) {
-  const [frame, setFrame] = useState({ x: 0, width: 1600 });
-  useEffect(() => {
-    if (editing) return;
-    let cancelled = false;
-    const measure = () => {
-      const svg = svgRef.current;
-      const ctm = svg?.getScreenCTM();
-      if (!svg || !ctm || cancelled) return;
-      const toRoom = ctm.inverse();
-      let min = 0;
-      let max = 1600;
-      for (const el of Array.from(svg.querySelectorAll<SVGGElement>("[data-edit-id]"))) {
-        if (el.parentElement?.closest("[data-edit-id]") || FRAME_IGNORE.has(el.dataset.editId ?? "")) continue;
-        const box = el.getBoundingClientRect();
-        if (!box.width || !box.height) continue;
-        min = Math.min(min, new DOMPoint(box.left, box.top).matrixTransform(toRoom).x);
-        max = Math.max(max, new DOMPoint(box.right, box.top).matrixTransform(toRoom).x);
-      }
-      const x = Math.floor(min - (min < 0 ? 16 : 0));
-      const width = Math.ceil(max + (max > 1600 ? 16 : 0)) - x;
-      setFrame((old) => (old.x === x && old.width === width ? old : { x, width }));
-    };
-    const raf = requestAnimationFrame(measure);
-    document.fonts?.ready.then(() => requestAnimationFrame(measure));
-    return () => { cancelled = true; cancelAnimationFrame(raf); };
-  }, [svgRef, layout, editing]);
-  return frame;
-}
 
 export default function Desk() {
   return <LayoutProvider><DeskPage /></LayoutProvider>;
@@ -736,13 +528,12 @@ export default function Desk() {
 function DeskPage() {
   const { layout, editing, setEditing, setSelected } = useDeskLayout();
   const roomRef = useRef<SVGSVGElement>(null);
-  const introRef = useRef<HTMLDivElement>(null);
   const introGone = Boolean(layout.intro?.deleted || layout.intro?.hidden);
-  useIntroAnchor(roomRef, introRef, layout.intro?.scale ?? 1, editing);
-  const frame = useRoomFrame(roomRef, layout, editing);
-  const quoteText = useEditableProps("quote", { line1: QUOTE.lines[0], line2: QUOTE.lines[1], author: QUOTE.author });
-  const [lampOn, setLampOn] = useState(false);
-  const [flicker, setFlicker] = useState(false);
+
+  // A fixed frame that never rescales itself; Diya places things by hand. It is wide enough that the
+  // edge pieces (Platform sign, clock, wire grid, speaker) stay fully in view, and a little wider
+  // again so the room sits slightly smaller on screen.
+  const frame = { x: -201, width: 2046 };
   const [time, setTime] = useState<{ h: number; m: number } | null>(null);
   useCanPsst();
 
@@ -757,92 +548,79 @@ function DeskPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // The lamp switches itself on each time the page opens; without motion it is simply on.
+  const scene = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLElement | SVGElement | null>(null);
+  const [finder, setFinder] = useState(false);
+  const [panel, setPanel] = useState<PanelId | null>(null);
+  const [canEdit, setCanEdit] = useState(false);
+  usePanorama(scene, viewport);
+
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setLampOn(true);
+    setCanEdit(new URLSearchParams(location.search).has("edit"));
+    function key(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "k" || editing) return;
+      e.preventDefault();
+      if (document.querySelector('[role="dialog"]')) return;
+      const focused = document.activeElement;
+      trigger.current = focused instanceof HTMLElement || focused instanceof SVGElement ? focused : document.body;
+      setFinder(active => !active);
+    }
+    window.addEventListener("keydown",key);
+    return () => window.removeEventListener("keydown",key);
+  }, [editing]);
+
+  const run: Trigger = (action, source) => {
+    if (editing) return;
+    if (action === "note") { document.querySelector<HTMLButtonElement>("[data-note-trigger]")?.click(); return; }
+    if (action === "calendar" || action === "music") {
+      const id = action === "music" ? "speaker" : "calendar";
+      const el = roomRef.current?.querySelector('[data-edit-id="' + id + '"] [role="button"]');
+      el?.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
       return;
     }
-    const timer = window.setTimeout(() => {
-      setLampOn(true);
-      setFlicker(true);
-    }, Math.max(0, LAMP_ON_AT * 1000 - performance.now()));
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  const toggleLamp = () => {
-    const next = !lampOn;
-    setLampOn(next);
-    setFlicker(next);
+    trigger.current = source;
+    setPanel(action);
   };
 
-
-  return <div className={s.root} data-lamp={lampOn ? "on" : "off"} data-flicker={flicker ? "true" : undefined} data-editing={editing || undefined} onAnimationEnd={(event) => { if (event.animationName.includes("flicker")) setFlicker(false); }}>
-    <a className={s.skip} href="#top">Skip to main content</a>
-
-    <header className={s.topbar}>
-      <SiteNav className={s.siteNav} />
-      <div className={s.controls} role="group" aria-label="Room controls">
-        <button type="button" className={s.control} aria-pressed={lampOn} onClick={toggleLamp} aria-label="Desk lamp" title="Turn the desk lamp on or off">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 3h6l3 7H6l3-7Z" fill="currentColor" /><path d="M12 10v9M8 21h8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
-          <span className={s.controlText}>Lamp</span>
-        </button>
-        {DeskEditor && <button type="button" className={s.control} aria-pressed={editing} onClick={() => { setSelected(null); setEditing(!editing); }} title="Move, resize and rotate anything in the room (development only)">
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /><path d="M13.5 6.5l4 4" stroke="currentColor" strokeWidth="2" /></svg>
-          <span className={s.controlText}>Edit</span>
-        </button>}
-      </div>
-    </header>
-    {DeskEditor && editing && <DeskEditor svgRef={roomRef} />}
-
-    <main id="top">
-      <section className={s.hero} aria-labelledby="desk-name">
-        <div className={s.room}>
-          <div ref={introRef} className={introGone ? s.srOnly : s.intro}>
-            <h1 id="desk-name" className={s.introName}>{profile.name}</h1>
-            <p className={s.introRole}>
-              <span className={s.introUnderline}>Developer
-                <svg viewBox="0 0 120 10" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M2 7 C 30 2, 70 2, 118 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /></svg>
-              </span>
-              <span>&nbsp;· Agentic systems, RAG &amp; ML</span>
-              <span className={s.introPlace}><MapPin aria-hidden="true" />{profile.location}</span>
-            </p>
-            <p className={s.introText}>I like to work on agentic systems, RAG pipelines, and study core ML/DL architectures.</p>
-            <p className={s.introEducation}>{profile.education}</p>
-            <div className={s.introActions}>
-              <a className={s.introPrimary} href={profile.resume} download="Diya-Virmani-Resume.pdf"><FileText aria-hidden="true" />Résumé<span className={s.srOnly}> (PDF download)</span></a>
-              <span className={s.introNote} aria-hidden="true">
-                <svg viewBox="0 0 44 26" focusable="false"><path d="M3 22 C 14 22, 26 18, 38 6 M30 6 L38 6 L37 14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-                résumé is right here
-              </span>
-            </div>
-            <ul className={s.introLinks} aria-label="Profiles">
-              <li><a href={profile.github} target="_blank" rel="noopener noreferrer"><Github aria-hidden="true" />GitHub</a></li>
-              <li><a href={profile.linkedin} target="_blank" rel="noopener noreferrer"><Linkedin aria-hidden="true" />LinkedIn</a></li>
-              <li><a href={`mailto:${profile.email}`}><Mail aria-hidden="true" />Email</a></li>
-            </ul>
-          </div>
-          <figure className={s.heroQuote}>
-            <blockquote>
-              <p><span className={s.srOnly}>{quoteText.line1} {quoteText.line2}</span><span aria-hidden="true"><span className={s.heroQuoteLine}>{inked(quoteText.line1, INK_LINE_1, "span")}</span> <span className={`${s.heroQuoteLine} ${s.heroQuoteLine2}`}>{inked(quoteText.line2, INK_LINE_2, "span")}</span></span></p>
-            </blockquote>
-            <figcaption><span className={s.srOnly}>— {quoteText.author}</span><span aria-hidden="true">{inked(`— ${quoteText.author}`, INK_AUTHOR, "span")}</span></figcaption>
-          </figure>
-
-          <div className={s.scene}>
-            <div className={s.stage} style={{ "--scene-ratio": frame.width / 800 } as CSSProperties}>
-              <Room time={time} svgRef={roomRef} lampOn={lampOn} onToggleLamp={editing ? undefined : toggleLamp} frame={frame} />
-            </div>
-            <div className={s.deskTop} aria-hidden="true" />
+  return <DeskActions.Provider value={run}>
+    <div className={s.root + " " + ui.home} data-desk-root="" data-editing={editing || undefined}>
+      <a className={s.skip} href="#top">Skip to main content</a>
+      <SiteNav current={panel} run={run} onSelect={setPanel}
+        onClose={() => { setPanel(null); trigger.current?.focus({preventScroll:true}); }}>
+        {DeskEditor && canEdit && <button className={ui.edit} aria-label="Edit layout" aria-pressed={editing} onClick={() => { setSelected(null); setEditing(!editing); }}><Pencil /></button>}
+      </SiteNav>
+      {DeskEditor && editing && <DeskEditor svgRef={roomRef} />}
+      <main id="top" className={ui.room} aria-labelledby="desk-name">
+        <div className={ui.sky}>
+          <EveningSky />
+        </div>
+        <div className={introGone ? s.srOnly : ui.intro} style={{
+          "--dx": ((layout.intro?.dx ?? 0) / frame.width) * 100 + "%",
+          "--dy": ((layout.intro?.dy ?? 0) / frame.width) * 100 + "vw",
+          "--scale": layout.intro?.scale ?? 1,
+          "--rotation": (layout.intro?.rotate ?? 0) + "deg",
+        } as CSSProperties}>
+          <ChalkGreeting />
+          <h1 id="desk-name">{profile.name}<span>.<Sparkle aria-hidden="true" /></span></h1>
+          <p className={ui.summary}>{profile.introduction}</p>
+          <div className={ui.links} aria-label="Contact links">
+            <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><Github /></a>
+            <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><Linkedin /></a>
+            <a href={"mailto:" + profile.email} aria-label="Email" title="Email Diya"><Mail /></a>
           </div>
         </div>
-
-      </section>
-    </main>
-
-    <footer className={s.footer}>
-      <p>© 2026 {profile.name} · {profile.location}</p>
-    </footer>
-
-  </div>;
+        <div ref={viewport} className={ui.viewport}>
+          <div ref={scene} className={ui.scene}>
+            <div className={s.deskTop} data-desk-top="" aria-hidden="true" />
+            <div className={ui.stage}>
+              <Room time={time} svgRef={roomRef} frame={frame} />
+            </div>
+          </div>
+        </div>
+        <span className={ui.swipe}><MoveHorizontal size={18} /> Swipe to explore</span>
+      </main>
+      {finder && trigger.current && <Finder run={run} close={() => setFinder(false)} source={trigger.current} />}
+    </div>
+  </DeskActions.Provider>;
 }

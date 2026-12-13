@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 28 68" fill="none" stroke-linecap="round">
+  <defs>
+    <linearGradient id="brass" x1="0" y1="0" x2=".08" y2="1">
+      <stop stop-color="#ffebbb"/>
+      <stop offset=".1" stop-color="#bf752d"/>
+      <stop offset=".22" stop-color="#fadb8e"/>
+      <stop offset=".36" stop-color="#a8662c"/>
+      <stop offset=".47" stop-color="#ffd88b"/>
+      <stop offset=".72" stop-color="#e8b457"/>
+      <stop offset=".91" stop-color="#fff0b0"/>
+      <stop offset="1" stop-color="#b96a2d"/>
+    </linearGradient>
+    <!-- The outside leg passes behind the top edge of the card. -->
+    <path id="wire" d="M3.2 18V14C3 0 24.5-.6 24.5 13.5L24 55.8C24 67.6 6.8 67.3 6.8 55.8L7 22C7 14 18.8 13.9 18.8 22L18.5 48.3"/>
+  </defs>
+  <use xlink:href="#wire" stroke="#57331b" stroke-width="3.9"/>
+  <use xlink:href="#wire" stroke="url(#brass)" stroke-width="3.1"/>
+  <use xlink:href="#wire" stroke="#fff5cc" stroke-width=".92" transform="translate(.56 -.6)"/>
+  <path d="M7 5.4Q12 1.2 18.2 3.9M24.8 26V32M7.5 39V44M12.3 63.3Q18 65 21.8 60.2" stroke="white" stroke-width="1.1"/>
+  <circle cx="18.5" cy="48.3" r="1.12" fill="#a96b38"/>
+</svg>

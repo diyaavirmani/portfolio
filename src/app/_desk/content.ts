@@ -1,13 +1,9 @@
-// The factual core of the site: projects, experience, skills and contact details.
-// Everything comes from src/lib/portfolio.ts (the live site) or the public GitHub
-// repository descriptions; nothing here adds metrics, roles, or results.
-import { achievements, experience, leadershipRoles, music, profile, projects } from "@/lib/portfolio";
+// Portfolio copy and the four skill groups shown on the desk.
+import { achievements, experience, leadershipRoles, music, profile } from "@/lib/portfolio";
 
 export { achievements, experience, leadershipRoles, music, profile };
 
 export const role = "Developer · Agentic systems, RAG & ML";
-
-export const learning = { topic: "Backend engineering", note: "From first principles." };
 
 // From the site's "When I'm not pushing commits…" paragraph.
 export const interests = ["The gym", "Books", "Fictional worlds", "Hobbies I'm picking back up"];
@@ -17,23 +13,6 @@ export const quote = {
   author: "Ada Lovelace",
   note: "World's first computer programmer",
 };
-
-export type ConceptProject = (typeof projects)[number] & {
-  slug: string;
-  area: string;
-  stack: string[];
-  fact?: string;
-};
-
-// Areas and stacks are taken from each project's details on the site and its repository description.
-const projectFacts: Record<string, Omit<ConceptProject, keyof (typeof projects)[number]>> = {
-  "Scam Bait AI": { slug: "scam-bait", area: "Agentic AI · Fraud defence", stack: ["Python", "FastAPI", "LangGraph"] },
-  FLOWITS: { slug: "flowits", area: "Machine learning · Traffic", stack: ["Python", "NetworkX"], fact: "Trained on 8,057 Bengaluru incidents" },
-  "Telecom Standards Assistant": { slug: "telecom", area: "RAG · Telecom standards", stack: ["Python", "Pinecone", "Cross-encoder reranking"], fact: "Grounded in 3GPP TS 38.300 and TS 38.401" },
-  "Pancake: Agentic Coding Assistant": { slug: "pancake", area: "Agents · Developer tools", stack: ["TypeScript", "Terminal UI", "Telegram"], fact: "Ask, Plan, and Agent modes" },
-};
-
-export const conceptProjects: ConceptProject[] = projects.map((project) => ({ ...project, ...projectFacts[project.name] }));
 
 // The site's five skill groups regrouped into four; every skill is kept.
 export const skills = [

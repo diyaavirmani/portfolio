@@ -110,7 +110,6 @@ function PhotoStrip({ id }: { id: EditableId }) {
     <g transform={`rotate(-6 ${x + 27} ${y})`}>
       <rect x={x + 2.4} y={y + 4} width="54" height="186" rx="1" fill="#000" opacity="0.4" filter="url(#wd-soft)" />
       <rect x={x} y={y} width="54" height="186" rx="1" fill="url(#wd-paper)" />
-      <text x={x + 27} y={y + 11} textAnchor="middle" className={s.stripHead}>photo booth</text>
       {STRIP_CROPS.map((viewBox, i) => {
         const fy = y + 16 + i * (fh + 5);
         return <g key={viewBox}>
@@ -309,6 +308,28 @@ function MicroLights({ id }: { id: EditableId }) {
 
 /* ---------- The grid ---------- */
 
+// Show two leaves from the evening artwork over the wire, underneath the prints.
+function GridLeaves() {
+  return <g aria-hidden="true" pointerEvents="none">
+    <defs>
+      <clipPath id="wd-pothos-large">
+        <path d="M1009 187 C1000 167 981 182 981 196 C980 210 995 217 993 232 C1002 216 1026 215 1026 195 C1026 181 1018 179 1009 187Z" />
+      </clipPath>
+      <clipPath id="wd-pothos-small">
+        <path d="M1026 262 C1019 254 1011 265 1017 274 C1021 282 1033 283 1033 295 C1034 286 1046 276 1043 266 C1041 256 1031 254 1026 262Z" />
+      </clipPath>
+    </defs>
+    <path d="M427 3 Q410 28 382 24 T348 32 Q327 45 303 35 Q290 31 286 45"
+      fill="none" stroke="#786035" strokeWidth="2.1" strokeLinecap="round" />
+    <svg x="318" y="18" width="54" height="65" viewBox="979 176 48 58">
+      <image href="/concepts/desk/delhi-evening.webp" width="1672" height="941" clipPath="url(#wd-pothos-large)" />
+    </svg>
+    <svg x="272" y="38" width="36" height="44" viewBox="1013 255 33 41">
+      <image href="/concepts/desk/delhi-evening.webp" width="1672" height="941" clipPath="url(#wd-pothos-small)" />
+    </svg>
+  </g>;
+}
+
 function GridPanel() {
   const right = GRID.x + GRID_W;
   const bottom = GRID.y + GRID_H;
@@ -402,6 +423,7 @@ export default function WallDisplay({ quote }: { id: "pegboard"; quote: ReactNod
   return <Editable id="pegboard">
     <Defs />
     <GridPanel />
+    <GridLeaves />
     <Layer name="pegboard">
       {quote}
       <PhotoStrip id="photo-strip" />

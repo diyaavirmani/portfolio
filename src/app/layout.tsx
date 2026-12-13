@@ -1,3 +1,11 @@
+import "@fontsource-variable/fraunces/full.css"
+import "@fontsource-variable/fraunces/full-italic.css"
+import "@fontsource-variable/dm-sans"
+import "@fontsource-variable/caveat"
+import "@fontsource-variable/oswald"
+import "@fontsource-variable/pixelify-sans"
+import "@fontsource-variable/eb-garamond"
+import "@fontsource-variable/eb-garamond/wght-italic.css"
 import type React from "react"
 import "./globals.css"
 import type { Metadata } from "next"
@@ -19,7 +27,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <Analytics/>
+        {process.env.VERCEL && <Analytics/>}
         {children}
       </body>
     </html>

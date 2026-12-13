@@ -42,14 +42,6 @@
   overflow-x: clip;
 }
 
-.root[data-lamp="off"] {
-  --wall-top: #101830;
-  --wall-bottom: #16213d;
-  --room-glow: rgba(150, 178, 238, 0.14);
-  --paper-light: rgba(196, 214, 248, 0.5);
-  --lamp-pool: 0;
-}
-
 .root :focus-visible {
   outline: 3px solid var(--amber);
   outline-offset: 3px;
@@ -250,9 +242,22 @@
 .room {
   position: relative;
   max-width: 1800px;
-  height: clamp(620px, calc(100svh - 64px), 1000px);
+  height: calc(100svh - 64px);
   margin: 0 auto;
   container-type: size;
+}
+
+/* On desktop the page is just the room: it fills the window under the top bar and ends at the desk. */
+@media (min-width: 900px) {
+  :global(html):has(.root),
+  :global(body):has(.root) {
+    overflow: hidden;
+  }
+
+  .root {
+    height: 100svh;
+    min-height: 0;
+  }
 }
 
 .scene {
@@ -299,65 +304,18 @@
 .deskTop {
   position: absolute;
   z-index: 0;
-  left: -50vw;
-  right: -50vw;
+  left: 0;
+  right: 0;
   bottom: 0;
   height: var(--desk-h);
   /* Wood: long grain along the desk, plank seams, the lit top surface and its darker front edge. */
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.32' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.08 0 0 0 0 0.03 0 0 0 0.32 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 640px 100%,
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 220px),
-    linear-gradient(180deg, #9a6b44 0, #8a5f3c 12px, #5c3c27 13px, #4b301f 42%, #2b1b12 100%);
+    linear-gradient(180deg, #ffb65c45 0, #c9602638 12px, #4117104d 13px, #35110d55 42%, #190807c0 100%),
+    url(/concepts/desk/delhi-evening.webp) center 94.3% / 100% 800% no-repeat,
+    #8a3a22;
   box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.32), inset 0 14px 18px -12px rgba(255, 214, 150, 0.18);
-}
-
-/* SVG states */
-.lampLight {
-  mix-blend-mode: screen;
-  transition: opacity 0.6s ease;
-}
-
-.root[data-lamp="off"] .lampLight {
-  opacity: 0;
-}
-
-/* Switching on: a short warm-up, the way an LED lamp catches, not a long flicker. */
-.root[data-flicker] .lampLight,
-.root[data-flicker] .bulb {
-  animation: flicker 0.45s ease-out 1;
-}
-
-@keyframes flicker {
-  0% { opacity: 0; }
-  35% { opacity: 0.75; }
-  50% { opacity: 0.55; }
-  100% { opacity: 1; }
-}
-
-.bulb {
-  transition: fill 0.4s ease;
-}
-
-.root[data-lamp="off"] .bulb {
-  fill: #6f6a5d;
-}
-
-.moonbeam {
-  opacity: 0;
-  mix-blend-mode: screen;
-  transition: opacity 0.6s ease;
-}
-
-.root[data-lamp="off"] .moonbeam {
-  opacity: 0.07;
-}
-
-.roomSvg {
-  transition: filter 0.6s ease;
-}
-
-.root[data-lamp="off"] .roomSvg {
-  filter: brightness(0.74) saturate(0.78);
 }
 
 /* Ada Lovelace's quote: lettered straight onto the pegboard, and as real text for phones and
@@ -593,9 +551,7 @@
   height: 18px;
 }
 
-/* MacBook start-up, once per page load: the screen stays dark while the quote and lamp come on,
-   the Apple logo and progress bar appear at 4.5 s, "hello" is written at 6.5 s, and the desktop
-   shows at about 8.8 s. Without motion the overlays rest at opacity 0, so the desktop shows at once. */
+/* Brief MacBook wake-up. With reduced motion the desktop shows immediately. */
 .boot,
 .bootLogo,
 .hello {
@@ -604,27 +560,27 @@
 }
 
 .boot {
-  animation: deskBoot 6.8s linear both;
+  animation: deskBoot 1s linear both;
 }
 
 .bootLogo {
-  animation: deskLogo 2.1s ease 4.5s both;
+  animation: deskLogo .92s ease .03s both;
 }
 
 .bootBar {
   transform-box: fill-box;
   transform-origin: left center;
-  animation: deskBootBar 1.6s ease-in-out 4.75s both;
+  animation: deskBootBar .66s ease-in-out .14s both;
 }
 
 .hello {
-  animation: deskHello 2.3s ease 6.5s both;
+  animation: deskHello 1.18s ease .94s both;
 }
 
 .helloStroke {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: deskWrite 1.3s ease-in-out 6.7s both;
+  animation: deskWrite .8s ease-in-out 1s both;
 }
 
 @keyframes deskBoot {
@@ -667,35 +623,6 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   fill: #26324f;
-}
-
-/* The lamp's wall switch follows the lamp. */
-.root[data-lamp="off"] .switchOn,
-.root[data-lamp="on"] .switchOff {
-  display: none;
-}
-
-/* Clicking the switchboard (rocker or plug) switches the lamp; the header Lamp button is the
-   keyboard and screen-reader control. */
-.lampSwitch {
-  cursor: pointer;
-}
-
-.switchHover {
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.lampSwitch:hover .switchHover {
-  opacity: 0.85;
-}
-
-.lampSwitchIdle {
-  cursor: inherit;
-}
-
-.lampSwitchIdle:hover .switchHover {
-  opacity: 0;
 }
 
 /* Portrait in the desk frame */
@@ -1562,35 +1489,6 @@
 }
 
 /* Footer */
-.footer {
-  margin: 0;
-  border-top: 1px solid rgba(243, 230, 200, 0.08);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  padding: 26px clamp(16px, 4vw, 48px) 76px;
-  background: var(--midnight-3);
-  color: #bfb398;
-  font-size: 15px;
-}
-
-.footer p {
-  margin: 0;
-}
-
-.footer a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  font-weight: 700;
-  color: var(--cream);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
 /* ---------- Small screens: the scene becomes a stacked layout ---------- */
 
 @media (max-width: 899px) {
@@ -1624,13 +1522,6 @@
     aspect-ratio: 13 / 10;
     transform: none;
     overflow: hidden;
-  }
-
-  .deskTop {
-    position: relative;
-    left: auto;
-    right: auto;
-    width: 100%;
   }
 
   .bandWork {
@@ -1835,9 +1726,8 @@
   }
 }
 
-/* Clawd's hover greeting and the wall switch's reminder: a little speech bubble above them. */
-.clawdHello,
-.switchHint {
+/* Clawd's hover greeting: a little speech bubble above him. */
+.clawdHello {
   position: fixed;
   z-index: 60;
   padding: 7px 12px 8px;
@@ -1855,8 +1745,7 @@
   animation: clawdHello 0.2s ease-out;
 }
 
-.clawdHello::after,
-.switchHint::after {
+.clawdHello::after {
   content: "";
   position: absolute;
   left: 50%;

@@ -1,6 +1,7 @@
 "use client";
 
 import { Children, createContext, isValidElement, useContext, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactElement, type ReactNode, type SetStateAction } from "react";
+import { DeskActions, hotspots } from "./desk-actions";
 import savedLayout from "./desk-layout.json";
 import { EDITABLES, type EditableId } from "./editable-ids";
 
@@ -88,7 +89,9 @@ export function Layer({ name, children }: { name: string; children: ReactNode })
 }
 
 export function Editable({ id, children, className }: { id: EditableId; children: ReactNode; className?: string }) {
-  const { layout, registry } = useDeskLayout();
+  const { layout, registry, editing } = useDeskLayout();
+  const run = useContext(DeskActions);
+  const action = !editing && run ? hotspots[id] : undefined;
   const layer = useContext(LayerContext);
   const outer = useRef<SVGGElement>(null);
   const inner = useRef<SVGGElement>(null);
@@ -101,7 +104,15 @@ export function Editable({ id, children, className }: { id: EditableId; children
   }, [id, layer, registry]);
 
   if (entry?.deleted) return null;
-  return <g ref={outer} data-edit-id={id} data-edit-label={EDITABLES[id]} className={className} transform={transformOf(entry)} display={entry?.hidden ? "none" : undefined}>
+  return <g ref={outer} role={action && "button"} tabIndex={action ? 0 : undefined} aria-label={action?.[1]}
+    onClick={action ? e => run?.(action[0], e.currentTarget) : undefined}
+    onKeyDown={action ? e => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        run?.(action[0], e.currentTarget);
+      }
+    } : undefined}
+    data-edit-id={id} data-edit-label={EDITABLES[id]} className={className} transform={transformOf(entry)} display={entry?.hidden ? "none" : undefined}>
     <g ref={inner}>{children}</g>
   </g>;
 }

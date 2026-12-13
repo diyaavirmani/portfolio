@@ -1,4 +1,3 @@
-import { EB_Garamond, Oswald } from "next/font/google";
 
 // Floating wooden wall shelves (after the reference Diya picked) holding only the books she
 // recommends, drawn large enough that every title can be read. Spine colours and lettering follow
@@ -7,17 +6,14 @@ import { EB_Garamond, Oswald } from "next/font/google";
 // (x 588–936, y 34–506), so Diya's saved bookshelf offset still places it where she put it. No
 // animation; the room's lamp filter dims it with everything else.
 
-const sans = Oswald({ subsets: ["latin"], weight: ["500", "600"], display: "swap" });
-const serif = EB_Garamond({ subsets: ["latin"], weight: ["500", "600"], style: ["normal", "italic"], display: "swap" });
-
 type Face = "sans" | "serif" | "italic";
 
 // Rough advance width per character as a fraction of the font size, used to shrink a line that
 // would not fit its spine.
 const FACES: Record<Face, { family: string; weight: number; italic?: boolean; spacing: number; k: number }> = {
-  sans: { family: sans.style.fontFamily, weight: 600, spacing: 0.02, k: 0.5 },
-  serif: { family: serif.style.fontFamily, weight: 600, spacing: 0, k: 0.47 },
-  italic: { family: serif.style.fontFamily, weight: 500, italic: true, spacing: 0, k: 0.43 },
+  sans: { family: "Oswald Variable", weight: 600, spacing: 0.02, k: 0.5 },
+  serif: { family: "EB Garamond Variable", weight: 600, spacing: 0, k: 0.47 },
+  italic: { family: "EB Garamond Variable", weight: 500, italic: true, spacing: 0, k: 0.43 },
 };
 
 type Text = { text: string; size: number; face: Face; fill: string };

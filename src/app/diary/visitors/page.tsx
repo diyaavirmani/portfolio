@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Caveat, Fraunces, Nunito_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -16,10 +15,6 @@ export const metadata: Metadata = {
   title: "Desk visitors",
   robots: { index: false, follow: false, nocache: true },
 };
-
-const display = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], variable: "--diary-display", display: "swap" });
-const body = Nunito_Sans({ subsets: ["latin"], variable: "--diary-body", display: "swap" });
-const hand = Caveat({ subsets: ["latin"], variable: "--diary-hand", display: "swap" });
 
 const when = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 const countryName = new Intl.DisplayNames(["en"], { type: "region" });
@@ -58,7 +53,7 @@ export default async function VisitorsPage() {
   if (access === "closed") notFound();
   if (access === "locked") redirect(DIARY_PATH);
 
-  return <main className={`${s.page} ${display.variable} ${body.variable} ${hand.variable}`}>
+  return <main className={s.page}>
     <div className={s.book}>
       <span className={s.ribbon} aria-hidden="true" />
       <header className={s.header}>

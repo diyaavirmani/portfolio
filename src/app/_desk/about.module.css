@@ -1,0 +1,128 @@
+.letter {
+  display:grid;
+  grid-template-columns: minmax(0, 32.5%) minmax(0, 1fr);
+  align-items:center;
+  gap:clamp(44px, 6vw, 80px);
+  width:100%;
+  min-height:100%;
+  padding:42px clamp(44px, 6vw, 62px);
+  background:radial-gradient(ellipse 47% 62% at 12% 50%, #a5829221, transparent);
+}
+
+.identity {text-align:center;}
+.print {
+  --stock:#fff1d6;
+  position:relative;
+  width:100%;
+  margin:0 auto;
+  padding:4.5% 4.5% 0;
+  background:linear-gradient(#fff1d6b0, #fff1d6b0), var(--grain) var(--stock);
+  background-blend-mode:normal, multiply;
+  color:#242338;
+  transform:rotate(-4deg);
+  border-radius:2px;
+  box-shadow:inset 1px 1px 2px #fffc, inset -1px -1px 1px #58362166,
+             -2px 3px 3px #04051849,-8px 13px 22px #03091961;
+}
+.print img {
+  width:100%;
+  height:auto;
+  aspect-ratio:4/5;
+  object-fit:cover;
+  box-shadow:0 0 0 1px #352b2838;
+}
+.print::after {
+  content:""; position:absolute; left:12%; top:-17px; width:28px; height:68px;
+  background:url("/concepts/desk/brass-clip.svg") center / contain no-repeat;
+  transform:rotate(9deg); transform-origin:50% 25%; pointer-events:none;
+  filter:drop-shadow(-1px 1px .6px #170f1699) drop-shadow(-2px 3px 1.6px #0a091b59);
+}
+.print figcaption {
+  font:650 clamp(26px,3.4vw,34px)/1.2 var(--desk-hand);
+  padding:4% 0 6%;
+  transform:rotate(-1.5deg);
+}
+.postmark {
+  position:absolute;
+  width:36%;
+  bottom:16%; right:-16%;
+  transform:rotate(16deg);
+  color:#face8e;
+  font:700 10.5px var(--desk-body);
+  letter-spacing:2px;
+  filter:drop-shadow(-1px 3px 2px #09091d55);
+}
+.education {
+  margin:30px auto 0;
+  font-size:14px;
+  line-height:1.45;
+  color:var(--desk-copy);
+  text-wrap:balance;
+}
+.education strong {
+  color:var(--gold);
+  display:block;
+  margin-bottom:7px;
+  font-weight:700;
+  text-transform:uppercase;
+  font-size:11px;
+  letter-spacing:.16em;
+}
+.education p + p {margin-top:5px; color:#d0cccf;}
+.story {
+  color:var(--desk-copy);
+  font-size:clamp(16px,1.7vw,17px);
+  line-height:1.6;
+  text-wrap:pretty;
+}
+.takeaway {
+  margin:24px 0;
+  font:460 clamp(25px,3.1vw,29px)/1.21 var(--desk-display);
+  letter-spacing:-.03em;
+  font-variation-settings:"opsz" 60,"SOFT" 45;
+  color:var(--cream);
+  text-wrap:balance;
+}
+.takeaway em {font-style:italic; color:var(--gold);}
+.sketch {
+  display:block;
+  width:100%;
+  color:var(--gold);
+  margin:0 0 24px;
+  border-radius:5px;
+}
+button.sketch {cursor:pointer;}
+.sketch svg {width:100%;height:auto;overflow:visible;}
+.sketch:focus-visible {outline:2px solid var(--gold);outline-offset:3px;}
+button.sketch:hover .bulb {filter:drop-shadow(0 0 6px #ffc674a0);}
+button.sketch:hover .plane {filter:drop-shadow(0 0 4px #ffc67466);}
+[aria-hidden="false"] .thread {animation:draw 1.05s ease-in-out backwards;}
+[aria-hidden="false"] .plane {animation:launch .52s .89s cubic-bezier(.2,.8,.35,1.25) backwards;transform-origin:390px 30px;}
+[aria-hidden="false"] .rays {animation:light .7s ease-out;transform-origin:29px 28px;}
+@keyframes draw {from {stroke-dasharray:1;stroke-dashoffset:1;} to {stroke-dasharray:1;stroke-dashoffset:0;}}
+@keyframes launch {from {opacity:0;transform:translate(-18px,8px) scale(.4) rotate(12deg);} to {opacity:1;transform:none;}}
+@keyframes light {0% {opacity:0;transform:scale(.4);} 52% {transform:scale(1.12);} 100% {opacity:1;transform:none;}}
+@media(max-width:800px) {
+  .letter {padding:36px 40px;gap:45px;}
+  .story {font-size:15.5px;}
+  .takeaway {margin:18px 0;}
+  .education {font-size:13px;}
+}
+@media(max-width:700px) {
+  .letter {grid-template-columns:1fr;padding:30px 23px 22px;gap:17px;align-content:center;}
+  .identity {display:flex;align-items:center;justify-content:center;gap:11%;}
+  .print {width:min(49%,188px); margin:0; padding:2% 2% 0;flex:none;}
+  .print::after {width:21px;height:51px;top:-12px;}
+  .print figcaption {font-size:clamp(20px,5.7vw,26px);}
+  .education {margin:0; max-width:170px;text-align:left;text-wrap:pretty;}
+  .postmark {right:-12%;}
+  .education strong {font-size:clamp(9px,2.5vw,10px);letter-spacing:.08em;}
+  .story {font-size:16px;line-height:1.48;}
+  .sketch {margin:0 auto 12px;max-width:360px;}
+  .takeaway {font-size:clamp(23px,5.8vw,27px);}
+}
+@media(max-width:380px) {
+  .letter {padding:27px 18px 23px;gap:18px;}
+  .education {font-size:12px;}
+  .story {font-size:15px;}
+}

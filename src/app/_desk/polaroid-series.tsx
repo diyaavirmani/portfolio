@@ -10,15 +10,15 @@ import s from "./wall-display.module.css";
 // length goes upwards.
 
 const HANG_Y = -97;
-// Narrow paper with tall 3:4 frames, so each photo shows the whole subject, and a printed footer.
+// Narrow paper with tall 3:4 frames, so each photo shows the whole subject, with a narrow border.
 const FRAME_W = 66;
 const FRAME_H = 88;
 const SIDE = 5;
 const TOP = 5;
 const GAP = 4;
-const FOOT = 24;
+const FOOT = 5;
 const W = FRAME_W + SIDE * 2;
-const H = TOP + FRAME_H * 3 + GAP * 2 + FOOT;
+const HEIGHT = TOP + FRAME_H * 3 + GAP * 2 + FOOT;
 
 type Strip = {
   id: EditableId;
@@ -31,7 +31,7 @@ type Strip = {
 const frame = (photo: number) => `/concepts/desk/strip-${photo}-tall.webp`;
 
 const STRIPS: Strip[] = [
-  { id: "polaroid-2", at: 220, tilt: 2, frames: [frame(2), frame(3), frame(1)], caption: "PHOTOBOOTH" },
+  { id: "polaroid-2", at: 220, tilt: 2, frames: [frame(2), frame(3), frame(1)], caption: "" },
 ];
 
 const PAPER = { fill: "#161514", ink: "#f2efe8" };
@@ -71,6 +71,7 @@ function HookAndClip({ x, y }: { x: number; y: number }) {
 
 function PhotoStrip({ id, at, tilt, frames, caption }: Strip) {
   const { caption: footer } = useEditableProps(id, { caption });
+  const H = HEIGHT + (footer ? 19 : 0);
   const paper = PAPER;
   const pinY = HANG_Y;
   const left = at - W / 2;

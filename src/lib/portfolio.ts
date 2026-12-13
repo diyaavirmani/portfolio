@@ -9,9 +9,9 @@ export const profile = {
   linkedin: "https://www.linkedin.com/in/diya-virmani-3bb62b1a0/",
   resume: "/diya-resume.pdf",
   portrait: "/diya-portrait.jpg",
-  introduction: "I'm a developer based in New Delhi. I like to work on agentic systems, RAG pipelines, and study core ML/DL architectures.",
+  introduction: "I like to work on agentic systems, RAG pipelines, and study core ML/DL architectures.",
   education: "B.Tech AI & DS · VIPS-TC · Graduating 2027",
-  perspective: "To me, an idea and a product are just two ends of the same rope, and everything in between is the part people rarely see: the failed attempts, the rewrites, the late fixes, the ‘this should work’ moments that somehow don’t, and the small breakthroughs that finally make it real. That messy middle is what I enjoy most about engineering.",
+  perspective: "To me, an idea and a product are just two ends of the same rope, and everything in between is the part people rarely see: the failed attempts, the rewrites, the late fixes, the ‘this should work’ moments that somehow don’t, and the small breakthroughs that finally make it real.",
   hobbies: "When I'm not pushing commits, I'm at the gym, lost in a book, or somewhere in a fictional world I refuse to leave. Reconnecting with the hobbies I gave up. Turns out you don't have to choose.",
 };
 export const roles = ["Developer", "Agentic systems · RAG", "B.Tech AI & DS"];
@@ -25,7 +25,7 @@ export const music = {
 export const projects = [
   {
     name: "Scam Bait AI",
-    href: "https://github.com/diyaavirmani/SCAM-BAIT",
+    href: "https://github.com/diyaavirmani/scam-bait-ai",
     description: "An AI honeypot that engages scammers on Telegram and calls.",
     details: "An AI honeypot that engages scammers on Telegram and phone calls. Uses FastAPI and LangGraph to classify scams and extract threat indicators.",
   },
@@ -49,78 +49,57 @@ export const projects = [
   },
 ];
 export const achievements = [
-  { name: "Hermes Buildathon", result: "Top 5 Finalist" },
-  { name: "OpenAI Codex Community Hackathon", result: "Top 6 Finalist among all participating teams" },
-  { name: "GUVI India AI Impact Buildathon", result: "Top 2% Finalist of national submissions" },
-  { name: "Hacktivate", result: "2nd Place overall" },
-  { name: "FrostByte Hack", result: "Theme Winner ($100 prize)" },
+  { name: "OpenAI DevDay Exchange Hackathon", result: "2nd place" },
+  { name: "Kestra Hacktoberfest", result: "Honorable mention · $100" },
+  { name: "Hermes Buildathon", result: "Top 5 finalist" },
+  { name: "OpenAI Codex Community Hackathon", result: "Top 6 finalist" },
+  { name: "GUVI India AI Impact Buildathon", result: "Top 2% nationally" },
+  { name: "Hacktivate", result: "2nd place" },
+  { name: "FrostByte Hack", result: "Theme winner · $100" },
 ];
-// Leadership details transcribed from Diya's supplied screenshot.
+
 export const leadershipRoles = [
   {
     role: "Head of Operations",
     organization: "Entrepreneurship Cell (E-Cell) · VIPS",
     date: "2023 – 2026",
-    items: [
-      "Spearheaded operations, event logistics, and institutional partnerships across flagship tech and entrepreneurship summits.",
-      "Led corporate sponsorship outreach and coordinated cross-functional execution teams of 50+ members.",
-    ],
+    items: ["I coordinated teams, sponsorships, partnerships and event logistics for entrepreneurship initiatives at VIPS."],
   },
 ];
+
 export type Experience = {
   company: string;
   role: string;
-  date?: string;
+  date: string;
   location?: string;
-  mark: string;
-  logo: string;
-  href?: string;
-  repoHref?: string;
-  summary: string;
   items: string[];
 };
+
 export const experience: Experience[] = [
   {
-    company: "Agent Orchestrator",
-    role: "Open Source Contributor",
-    date: "2026 – Present",
-    mark: "AO",
-    logo: "/companies/agent-orchestrator.png",
-    repoHref: "https://github.com/Untrivial-ai/agent-orchestrator",
-    summary: "6+ PRs merged into a production AI orchestration desktop app for macOS Intel, with real users.",
-    items: ["6+ PRs merged into a production AI orchestration desktop app for macOS Intel, with real users."],
+    company: "Ethinos",
+    role: "AI Developer Intern",
+    date: "Oct 2026 – Present",
+    items: [
+      "I built PublishPDF to turn company reports into validated web pages that AI systems can read. I recovered 41 missing pages across 30 test reports and cut rebuild times after design changes from about 30 seconds to 2–4 seconds.",
+      "I merged 11 pull requests into FeedGraph’s Python and FastAPI pipeline. It uses Gemini to enrich Shopify catalogs for Google and Meta. I also fixed a bug that hid products added manually or by CSV.",
+    ],
   },
   {
     company: "Prewery Private Limited",
     role: "Software Development Intern",
     date: "Jul 2026 – Aug 2026",
     location: "Janakpuri, New Delhi",
-    mark: "P",
-    // Official site logo: https://prewery.in/assets/prelogo.png
-    logo: "/companies/prewery.png",
-    href: "https://github.com/greyXytOP/newish-backend",
-    repoHref: "https://github.com/greyXytOP/newish-backend",
-    summary: "Built backend APIs, Instagram integrations, and campaign budget guardrails for a creator-monetization platform.",
-    items: [
-      "Architected backend REST APIs in Express.js & MongoDB for a creator-monetization platform, handling real-time Meta Webhook ingestion, tag verification, and automated DM dispatch via Instagram Graph API.",
-      "Implemented dynamic campaign budget guardrails, multipart media/receipt upload pipelines (Multer), and aggregated endpoints that reduced mobile client data fetch overhead.",
-    ],
+    items: ["I built Express.js and MongoDB APIs for a creator platform. They processed Meta webhooks, verified tags and sent automated messages through the Instagram Graph API."],
   },
   {
     company: "Sansoftech",
     role: "Generative AI & Prompt Engineering Intern",
     date: "Jun 2025 – Jul 2025",
-    location: "6-week summer internship",
-    mark: "S",
-    // Official site icon: https://www.sansoftech.in/assets/favicon-sansoft-logo.png
-    logo: "/companies/sansoftech.png",
-    summary: "Built a Python RAG assistant that reduced document retrieval time by roughly 30%.",
-    items: [
-      "Iterated on prompt templates to ground answers in retrieved context and cut hallucinated responses, reviewing model outputs against the source documents to check they were supported.",
-      "Built a document Q&A assistant in Python using Retrieval-Augmented Generation (RAG) that answers natural-language questions over company documents, reducing information retrieval time by roughly 30%.",
-    ],
+    items: ["I built a Python assistant that retrieves passages from company documents and answers questions about them. It cut the time people spent finding information by roughly 30%."],
   },
 ];
+
 export type Skill = { name: string };
 const toSkills = (names: string[]): Skill[] => names.map((name) => ({ name }));
 export const skillGroups = [

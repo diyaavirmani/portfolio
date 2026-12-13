@@ -1,224 +1,191 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
-import { createPortal } from "react-dom";
-import { ArrowUpRight, Download, Github, Linkedin, Mail, X } from "lucide-react";
-import { achievements, conceptProjects, experience, interests, leadershipRoles, learning, profile, quote, skills } from "./content";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import {
+  ArrowUpRight, BriefcaseBusiness, Code2, Cpu, Database, Download,
+  FileText, Github, Layers3, Linkedin, Mail, Terminal, UserRound, X,
+} from "lucide-react";
+import About from "./about";
+import type { Trigger } from "./desk-actions";
+import { achievements, experience, leadershipRoles, profile, skills } from "./content";
 import { useDeskLayout } from "./editable";
 import styles from "./site-panels.module.css";
 
-// The top-bar links. Each one opens a panel over the room with that part of Diya's story, so the
-// landing page stays a single screen.
-const PANELS = [
-  { id: "about", label: "about me", title: "About me" },
-  { id: "projects", label: "projects", title: "Projects" },
-  { id: "experience", label: "experience", title: "Experience" },
-  { id: "stack", label: "tech stack", title: "Tech stack" },
-  { id: "socials", label: "socials", title: "Socials" },
+export const PANELS = [
+  { id: "about", label: "About", title: "About me", Icon: UserRound, Page: About },
+  { id: "experience", label: "Experience", title: "Experience", Icon: BriefcaseBusiness, Page: Experience },
+  { id: "stack", label: "Stack", title: "Tech stack", Icon: Layers3, Page: Stack },
+  { id: "socials", label: "Contact", title: "Contact", Icon: Mail, Page: Socials },
 ] as const;
+export type PanelId = (typeof PANELS)[number]["id"];
 
-type PanelId = (typeof PANELS)[number]["id"];
+type NavProps = {
+  current: PanelId | null;
+  run: Trigger;
+  onSelect: (id: PanelId) => void;
+  onClose: () => void;
+  children?: ReactNode;
+};
 
-const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-export function SiteNav({ className }: { className: string }) {
+// One persistent bar serves as the desk navigation and the open notebook's tab list.
+export function SiteNav({ current, run, onSelect, onClose, children }: NavProps) {
   const { editing } = useDeskLayout();
-  const nav = useRef<HTMLElement>(null);
-  const opener = useRef<HTMLButtonElement | null>(null);
-  const [host, setHost] = useState<Element | null>(null);
-  const [open, setOpen] = useState<PanelId | null>(null);
-
-  useEffect(() => { setHost(nav.current?.closest("[data-lamp]") ?? null); }, []);
+  const [last, setLast] = useState<PanelId>("about");
+  const active = current ?? last;
+  const index = PANELS.findIndex(panel => panel.id === active);
+  const shell = useRef<HTMLDivElement>(null);
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
-    if (editing) setOpen(null);
-  }, [editing]);
+    if (!current) return;
+    setLast(current);
+    tabs.current[index]?.focus({ preventScroll: true });
+  }, [current, index]);
 
-  const close = () => {
-    setOpen(null);
-    opener.current?.focus();
-  };
-
-  return <>
-    <nav ref={nav} className={className} aria-label="Sections">
-      <ul>{PANELS.map((panel) => <li key={panel.id}>
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={open === panel.id}
-          disabled={editing}
-          onClick={(event) => { opener.current = event.currentTarget; setOpen(panel.id); }}
-        >{panel.label}</button>
-      </li>)}</ul>
-    </nav>
-    {host && open && createPortal(<Panel current={open} onSelect={setOpen} onClose={close} />, host)}
-  </>;
-}
-
-function Panel({ current, onSelect, onClose }: { current: PanelId; onSelect: (id: PanelId) => void; onClose: () => void }) {
-  const dialog = useRef<HTMLDivElement>(null);
-  const tabs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const body = useRef<HTMLDivElement>(null);
-  const panel = PANELS.find((item) => item.id === current) ?? PANELS[0];
-
-  // Focus the active tab when the panel opens, and keep the page behind it still.
+  const open = current !== null;
   useEffect(() => {
-    tabs.current[current]?.focus();
+    if (!open) return;
     const root = document.documentElement;
     const previous = root.style.overflow;
     root.style.overflow = "hidden";
     return () => { root.style.overflow = previous; };
-    // Only on open: switching tabs moves focus itself.
-  }, []);
+  }, [open]);
 
-  useEffect(() => { body.current?.scrollTo({ top: 0 }); }, [current]);
-
-  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!current) return;
     if (event.key === "Escape") {
-      event.stopPropagation();
+      event.preventDefault();
       onClose();
-      return;
+    } else if (event.key === "Tab") {
+      const controls = shell.current?.querySelectorAll<HTMLElement>(
+        'button[tabindex="0"],button[aria-label="Close"],[role="tabpanel"][aria-hidden="false"],[aria-hidden="false"] :is(a[href],button:enabled)'
+      );
+      if (!controls?.length) return;
+      const first = controls[0], last = controls[controls.length - 1];
+      if (document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    } else if (!event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+      // Arrow keys work even after following a link. Keep Home/End for scrolling on the page.
+      if (event.target !== tabs.current[index] && !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      const n = PANELS.length;
+      const target = { ArrowRight: (index + 1) % n, ArrowLeft: (index + n - 1) % n,
+        Home: 0, End: n - 1 }[event.key];
+      if (target !== undefined) {
+        event.preventDefault();
+        onSelect(PANELS[target].id);
+      }
     }
-    if (event.key !== "Tab" || !dialog.current) return;
-    const items = Array.from(dialog.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
-    if (!items.length) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-  };
+  }
 
-  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const index = PANELS.findIndex((item) => item.id === current);
-    let next = -1;
-    if (event.key === "ArrowRight") next = (index + 1) % PANELS.length;
-    if (event.key === "ArrowLeft") next = (index - 1 + PANELS.length) % PANELS.length;
-    if (event.key === "Home") next = 0;
-    if (event.key === "End") next = PANELS.length - 1;
-    if (next < 0) return;
-    event.preventDefault();
-    onSelect(PANELS[next].id);
-    tabs.current[PANELS[next].id]?.focus();
-  };
-
-  const onBackdrop = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) onClose();
-  };
-
-  return <div className={styles.backdrop} onMouseDown={onBackdrop}>
-    <div ref={dialog} className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="site-panel-title" onKeyDown={onKeyDown}>
-      <header className={styles.head}>
-        <h2 id="site-panel-title" className={styles.title}>{panel.title}</h2>
-        <button type="button" className={styles.close} onClick={onClose} aria-label="Close"><X aria-hidden="true" /></button>
-      </header>
-      <div className={styles.tabs} role="tablist" aria-label="Sections">
-        {PANELS.map((item) => <button
-          key={item.id}
-          ref={(el) => { tabs.current[item.id] = el; }}
-          type="button"
-          role="tab"
-          id={`site-tab-${item.id}`}
-          aria-selected={item.id === current}
-          aria-controls="site-panel-body"
-          tabIndex={item.id === current ? 0 : -1}
-          className={styles.tab}
-          onClick={() => onSelect(item.id)}
-          onKeyDown={onTabKey}
-        >{item.label}</button>)}
+  return <div ref={shell} className={styles.shell} data-open={open} data-panel={current}
+    style={{ "--page": index } as CSSProperties}
+    role={open ? "dialog" : undefined} aria-modal={open || undefined}
+    aria-label={open ? PANELS[index].title : undefined}
+    onKeyDown={onKeyDown} onClick={event => {
+      if (open && event.target === event.currentTarget) onClose();
+    }}>
+    <header className={styles.header}>
+      <nav className={styles.nav} aria-label="Sections" role={open ? "tablist" : undefined}>
+        {PANELS.map(({ id, label, Icon }, i) => <button
+          key={id} id={`nav-${id}`} type="button" data-active={active === id}
+          ref={el => { tabs.current[i] = el; }} disabled={editing}
+          role={open ? "tab" : undefined} aria-label={label} title={label}
+          aria-haspopup={open ? undefined : "dialog"}
+          aria-selected={open ? current === id : undefined}
+          aria-controls={open ? `page-${id}` : undefined}
+          tabIndex={!open || current === id ? 0 : -1}
+          onClick={e => open ? onSelect(id) : run(id, e.currentTarget)}>
+          <Icon aria-hidden="true" />
+          <span>{label}</span>
+        </button>)}
+      </nav>
+      {open ? <button type="button" className={styles.close} aria-label="Close" onClick={onClose}><X /></button> : children}
+    </header>
+    {open && <div className={styles.paper}>
+      <div className={styles.window}
+        onTouchStart={event => {
+          const t = event.touches[0];
+          swipe.current = event.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+        }}
+        onTouchCancel={() => { swipe.current = null; }}
+        onTouchEnd={event => {
+          const from = swipe.current;
+          swipe.current = null;
+          if (!from) return;
+          const t = event.changedTouches[0];
+          const dx = t.clientX - from.x;
+          if (Math.abs(dx) < 50 || Math.abs(dx) < 1.6 * Math.abs(t.clientY - from.y)) return;
+          const next = PANELS[index + (dx < 0 ? 1 : -1)];
+          if (next) onSelect(next.id);
+        }}>
+        <div className={styles.track}>
+          {PANELS.map(({ id, Page }) => <section key={id} id={`page-${id}`} role="tabpanel"
+            className={id === "about" ? `${styles.page} ${styles.postcard}` : styles.page}
+            aria-labelledby={`nav-${id}`} aria-hidden={current !== id}
+            ref={el => { if (el) el.inert = current !== id; }}
+            tabIndex={current === id ? 0 : -1}>
+            <Page />
+          </section>)}
+        </div>
       </div>
-      <div ref={body} id="site-panel-body" className={styles.body} role="tabpanel" aria-labelledby={`site-tab-${current}`} tabIndex={0}>
-        {current === "about" && <About />}
-        {current === "projects" && <Projects />}
-        {current === "experience" && <Experience />}
-        {current === "stack" && <Stack />}
-        {current === "socials" && <Socials />}
-      </div>
-    </div>
+    </div>}
   </div>;
-}
-
-function About() {
-  return <>
-    <p className={styles.lede}>I like to work on agentic systems, RAG pipelines, and study core ML/DL architectures.</p>
-    <p>{profile.perspective}</p>
-    <p>{profile.hobbies}</p>
-    <dl className={styles.facts}>
-      <div><dt>Studying</dt><dd>{profile.education}</dd></div>
-      <div><dt>Currently learning</dt><dd>{learning.topic}, {learning.note.charAt(0).toLowerCase() + learning.note.slice(1)}</dd></div>
-      <div><dt>Into</dt><dd>{interests.join(" · ")}</dd></div>
-    </dl>
-    <figure className={styles.quote}>
-      <blockquote>“{quote.text}”</blockquote>
-      <figcaption>{quote.author}, {quote.note.charAt(0).toLowerCase() + quote.note.slice(1)}</figcaption>
-    </figure>
-  </>;
-}
-
-function Projects() {
-  return <ul className={styles.list}>
-    {conceptProjects.map((project) => <li key={project.slug} className={styles.card}>
-      <p className={styles.kicker}>{project.area}</p>
-      <h3 className={styles.cardTitle}>{project.name}</h3>
-      <p className={styles.cardLede}>{project.description}</p>
-      <p>{project.details}</p>
-      {project.fact && <p className={styles.fact}>{project.fact}</p>}
-      <ul className={styles.chips} aria-label="Built with">{project.stack.map((item) => <li key={item}>{item}</li>)}</ul>
-      <a className={styles.link} href={project.href} target="_blank" rel="noopener noreferrer"><Github aria-hidden="true" />View on GitHub<ArrowUpRight aria-hidden="true" /><span className={styles.srOnly}> (opens in a new tab)</span></a>
-    </li>)}
-  </ul>;
 }
 
 function Experience() {
   return <>
-    <ol className={styles.list}>
-      {experience.map((job) => <li key={job.company} className={styles.card}>
-        <div className={styles.job}>
-          <img className={styles.logo} src={job.logo} alt="" width={40} height={40} />
-          <div>
-            <h3 className={styles.cardTitle}>{job.repoHref
-              ? <a className={styles.titleLink} href={job.repoHref} target="_blank" rel="noopener noreferrer">{job.company}<ArrowUpRight aria-hidden="true" /><span className={styles.srOnly}> (repository, opens in a new tab)</span></a>
-              : job.company}</h3>
-            <p className={styles.meta}>{job.role}{job.date && <> · {job.date}</>}{job.location && <> · {job.location}</>}</p>
-          </div>
-        </div>
-        <p className={styles.cardLede}>{job.summary}</p>
-        {job.items.filter((item) => item !== job.summary).length > 0 && <ul className={styles.bullets}>
-          {job.items.filter((item) => item !== job.summary).map((item) => <li key={item}>{item}</li>)}
-        </ul>}
+    <div className={styles.titleRow}><h2>Experience</h2>
+      <a href={profile.resume} download="Diya-Virmani-Resume.pdf"><Download /> Résumé</a>
+    </div>
+    <ol className={styles.jobs}>
+      {experience.map(job => <li key={job.company}>
+        <div className={styles.jobHead}><h3>{job.company}</h3><span className={styles.dates}>{job.date}</span></div>
+        <strong>{job.role}</strong>
+        {job.location && <span className={styles.location}> · {job.location}</span>}
+        {job.items.map(item => <p key={item}>{item}</p>)}
       </li>)}
     </ol>
-
-    <h3 className={styles.subhead}>Hackathons</h3>
-    <ul className={styles.results}>
-      {achievements.map((item) => <li key={item.name}><span>{item.name}</span><span>{item.result}</span></li>)}
-    </ul>
-
-    <h3 className={styles.subhead}>Leadership</h3>
-    {leadershipRoles.map((position) => <div key={position.role} className={styles.card}>
-      <h4 className={styles.cardTitle}>{position.role}</h4>
-      <p className={styles.meta}>{position.organization} · {position.date}</p>
-      <ul className={styles.bullets}>{position.items.map((item) => <li key={item}>{item}</li>)}</ul>
+    <h3>Leadership</h3>
+    {leadershipRoles.map(position => <div key={position.role} className={styles.lead}>
+      <strong>{position.role}</strong><p>{position.organization} · {position.date}</p>
+      {position.items.map(item => <p key={item}>{item}</p>)}
     </div>)}
+    <h3>Awards &amp; hackathons</h3>
+    <ul className={styles.awards}>
+      {achievements.map(item => <li key={item.name}><span>{item.name}</span><strong>{item.result}</strong></li>)}
+    </ul>
   </>;
 }
 
+const stackIcons = [Cpu, Code2, Database, Terminal];
 function Stack() {
-  return <div className={styles.groups}>
-    {skills.map((group) => <section key={group.name} aria-labelledby={`stack-${group.name}`}>
-      <h3 id={`stack-${group.name}`} className={styles.groupTitle}>{group.name}</h3>
-      <ul className={styles.chips}>{group.items.map((item) => <li key={item}>{item}</li>)}</ul>
-    </section>)}
-  </div>;
+  return <>
+    <h2>Tech stack</h2>
+    <div className={styles.groups}>
+      {skills.map((group, i) => {
+        const Icon = stackIcons[i];
+        return <section key={group.name}>
+          <Icon aria-hidden="true" />
+          <h3>{group.name}</h3>
+          <ul>{group.items.map(item => <li key={item}>{item}</li>)}</ul>
+        </section>;
+      })}
+    </div>
+  </>;
 }
 
 function Socials() {
   return <>
-    <p className={styles.lede}>Write to me, or find me on GitHub and LinkedIn.</p>
+    <h2>Get in touch</h2>
+    <p className={styles.hand}>Write to me or find me online.</p>
     <ul className={styles.socials}>
-      <li><a href={`mailto:${profile.email}`}><Mail aria-hidden="true" /><span><strong>Email</strong>{profile.email}</span></a></li>
-      <li><a href={profile.github} target="_blank" rel="noopener noreferrer"><Github aria-hidden="true" /><span><strong>GitHub</strong>github.com/{profile.githubUsername}</span><ArrowUpRight aria-hidden="true" /></a></li>
-      <li><a href={profile.linkedin} target="_blank" rel="noopener noreferrer"><Linkedin aria-hidden="true" /><span><strong>LinkedIn</strong>in/diya-virmani</span><ArrowUpRight aria-hidden="true" /></a></li>
-      <li><a href={profile.resume} download="Diya-Virmani-Resume.pdf"><Download aria-hidden="true" /><span><strong>Résumé</strong>PDF download</span></a></li>
+      <li><a href={`mailto:${profile.email}`}><Mail /><span><strong>Email</strong>{profile.email}</span><ArrowUpRight /></a></li>
+      <li><a href={profile.github} target="_blank" rel="noopener noreferrer"><Github /><span><strong>GitHub</strong>github.com/{profile.githubUsername}</span><ArrowUpRight /></a></li>
+      <li><a href={profile.linkedin} target="_blank" rel="noopener noreferrer"><Linkedin /><span><strong>LinkedIn</strong>in/diya-virmani</span><ArrowUpRight /></a></li>
+      <li><a href={profile.resume} download="Diya-Virmani-Resume.pdf"><FileText /><span><strong>Résumé</strong>Download PDF</span><Download /></a></li>
     </ul>
   </>;
 }

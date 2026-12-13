@@ -1,15 +1,19 @@
-# Diya Virmani: portfolio
+# Diya Virmani’s desk
 
-A single-page portfolio set in an illustrated evening study: a desk with a MacBook, a lamp, books, a wire grid of prints, and a short introduction. The navbar opens panels with About me, Projects, Experience, Tech stack and Socials. Built with Next.js (app router), React and CSS modules. The repository was originally scaffolded from the [pFolio template](https://github.com/mohakchakraborty2004/pFolio).
+An interactive portfolio set at my desk in New Delhi. Open About, Experience, Stack or Contact from the navigation. Click the speaker to pick a song or take a pen from the mug to leave a note when notes are enabled.
+
+On a phone, swipe across the desk. Press ⌘K or Ctrl+K to find a section or desk action by name. Viewers who prefer reduced motion get a still scene.
+
+Built with Next.js, React and CSS modules. Originally scaffolded from the [pFolio template](https://github.com/mohakchakraborty2004/pFolio).
 
 ## Run locally
 
 ```bash
 npm ci
-npm run dev
+npm run dev -- --hostname 127.0.0.1 --port 4317
 ```
 
-Open http://127.0.0.1:3000/.
+Open http://127.0.0.1:4317/.
 
 ## Where things live
 
@@ -21,7 +25,7 @@ Open http://127.0.0.1:3000/.
 
 ## Edit mode (development only)
 
-With `npm run dev`, an **Edit** button appears next to Lamp. Click any object to move, resize, rotate, hide or delete it, then **Save layout** to write `desk-layout.json`. The button and the save route don't exist in production builds.
+Open http://127.0.0.1:4317/?edit=1 in a desktop browser and choose the pencil beside the navigation links. Click any object to move, resize, rotate, hide or delete it, then **Save layout** to write `desk-layout.json`. The button and the save route don't exist in production builds.
 
 ## The diary
 
@@ -36,6 +40,10 @@ Notes left with the pen in the Pookie mug, and anonymous visit stats, are read a
 | `DESK_CALENDAR_ICS_URL` | Optional. The public iCal address of a Google Calendar Diya deliberately made public; its events show on the desk calendar (date and title only). Never use the "secret address". |
 
 Locally, notes and visits are stored in `data/` (git-ignored).
+
+## Scene assets
+
+The original-size sunset and rain artwork is under `artwork/`. The desk loads the sunset WebP.
 
 ## Third-party images and media
 

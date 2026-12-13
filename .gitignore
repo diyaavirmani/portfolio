@@ -37,3 +37,5 @@ next-env.d.ts
 
 # local development stores: visitors' desk notes and the anonymous visit log
 /data/
+
+.next-dev/

@@ -7,13 +7,14 @@
 // Where notes go: they're POSTed to /api/desk-notes, which files them in Diya's desk diary
 // (read at /diary). Nothing is emailed.
 
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useDeskLayout } from "./editable";
 import styles from "./pen-note.module.css";
 
 const MAX_MESSAGE = 280;
 const MAX_FROM = 60;
+const NOTE_PROMPT = "Take a pen, leave a note";
 
 type Note = { message: string; from: string; website: string };
 type Outcome = "sent" | "closed" | "busy";
@@ -53,7 +54,7 @@ const RULER_TICKS = [668, 676, 684, 692, 700, 708];
 
 type Origin = { x: number; y: number };
 
-export function PenCup() {
+export function PenCup({ children }: { children: ReactNode }) {
   const { editing } = useDeskLayout();
   const [host, setHost] = useState<Element | null>(null);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -67,7 +68,7 @@ export function PenCup() {
   const timer = useRef<number>();
 
   useEffect(() => {
-    setHost(anchor.current?.closest("[data-lamp]") ?? null);
+    setHost(anchor.current?.closest("[data-desk-root]") ?? null);
     return () => window.clearTimeout(timer.current);
   }, []);
 
@@ -90,9 +91,10 @@ export function PenCup() {
   };
 
   const openFromButton = (button: HTMLButtonElement) => {
-    if (origin) return;
+    if (taken !== null || origin) return;
     const pens = anchor.current?.getBoundingClientRect();
     opener.current = button;
+    setHint(null);
     setTaken(1);
     setOrigin(pens ? { x: pens.left + pens.width / 2, y: pens.top } : { x: window.innerWidth / 2, y: window.innerHeight / 2 });
   };
@@ -115,32 +117,36 @@ export function PenCup() {
     return () => window.clearTimeout(id);
   }, [thanks]);
 
-  const enter = (index: number, event: PointerEvent<SVGRectElement>) => {
-    setHovered(index);
-    if (taken !== null || origin) return;
+  const enter = (event: PointerEvent<SVGGElement>) => {
+    if (editing || taken !== null || origin || event.pointerType !== "mouse") return;
     const box = anchor.current?.getBoundingClientRect();
-    if (box && event.pointerType === "mouse") setHint({ x: box.left + box.width / 2, y: box.top });
+    if (box) setHint({ x: box.left + box.width / 2, y: box.top });
   };
 
   const live = !editing;
   return <>
-    <g ref={anchor} className={live ? styles.live : undefined}>
+    <g ref={anchor} transform="translate(132 0)" className={live ? styles.live : undefined}
+      onPointerEnter={enter} onPointerLeave={() => setHint(null)}>
+      {live && <rect x="470" y="730" width="78" height="68" fill="transparent" />}
+      <ellipse cx="500" cy="731" rx="29" ry="3.6" fill="#3a3326" />
       {PENS.slice(0, 2).map((pen, i) => <Pen key={pen.name} pen={pen} index={i} hovered={hovered} taken={taken} returning={returning} />)}
       <g transform="rotate(2 501 742)">
         <rect x="498" y="660" width="8" height="82" rx="1" fill="#f3e6c8" />
         {RULER_TICKS.map((y) => <rect key={y} x="498" y={y} width={y % 16 === 12 ? 4 : 2.5} height="1" fill="#8a7a62" />)}
       </g>
       {PENS.slice(2).map((pen, i) => <Pen key={pen.name} pen={pen} index={i + 2} hovered={hovered} taken={taken} returning={returning} />)}
-      {live && PENS.map((pen, i) => <rect key={pen.name} className={styles.hit} x={pen.hit[0]} y="650" width={pen.hit[1] - pen.hit[0]} height="82" fill="transparent"
-        onPointerEnter={(event) => enter(i, event)} onPointerLeave={() => { setHovered(null); setHint(null); }}
-        onClick={(event) => take(i, event.currentTarget.parentElement?.children[i < 2 ? i : i + 1] ?? event.currentTarget)} />)}
+      {live && PENS.map((pen, i) => <rect key={pen.name} x={pen.hit[0]} y="650" width={pen.hit[1] - pen.hit[0]} height="82" fill="transparent"
+        onPointerEnter={() => setHovered(i)} onPointerLeave={() => setHovered(null)}
+        onClick={(event) => { event.stopPropagation(); take(i, event.currentTarget); }} />)}
+      {children}
     </g>
-    {host && live && createPortal(<>
-      <button type="button" className={styles.keyboardButton} onClick={(event) => openFromButton(event.currentTarget)}>Leave Diya a note</button>
-      {hint && <span className={styles.hint} style={{ left: hint.x, top: hint.y }} aria-hidden="true">take a pen, leave a note</span>}
+    {/* Keep clicks and typing in the note from triggering the parent mug again. */}
+    {host && live && createPortal(<div onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
+      <button type="button" data-note-trigger="" className={styles.keyboardButton} onClick={(event) => openFromButton(event.currentTarget)}>Leave Diya a note</button>
+      {hint && <span className={styles.hint} style={{ left: hint.x, top: hint.y }} aria-hidden="true">{NOTE_PROMPT}</span>}
       {origin && <NoteCard origin={origin} onClose={close} />}
       {thanks && <p className={styles.thanks} role="status">Thanks. Your note is tucked into Diya&apos;s diary.</p>}
-    </>, host)}
+    </div>, host)}
   </>;
 }
 
@@ -216,7 +222,7 @@ function NoteCard({ origin, onClose }: { origin: Origin; onClose: (sent: boolean
     <form ref={card} className={`${styles.note} ${leaving ? styles.leaving : ""}`} style={{ ["--dx" as string]: `${dx}px`, ["--dy" as string]: `${dy}px` }}
       role="dialog" aria-modal="true" aria-labelledby={titleId} onSubmit={submit}>
       <span className={styles.tape} aria-hidden="true" />
-      <h2 id={titleId} className={styles.title}>A note for Diya</h2>
+      <h2 id={titleId} className={styles.title}>{NOTE_PROMPT}</h2>
       <label className={styles.srOnly} htmlFor={`${titleId}-message`}>Your note</label>
       <textarea id={`${titleId}-message`} ref={text} className={styles.message} value={message} maxLength={MAX_MESSAGE} rows={5} required
         placeholder="Share anything, She isn't judgemental." aria-describedby={countId}

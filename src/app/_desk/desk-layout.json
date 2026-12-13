@@ -9,26 +9,25 @@
     "deleted": true
   },
   "intro": {
-    "dx": -44,
-    "dy": 27,
-    "scale": 1.18,
-    "cx": 800,
-    "cy": 244
+    "cx": 223,
+    "cy": 240
   },
   "curtains": {
     "z": 1,
     "deleted": true
   },
   "clock": {
-    "dx": -1359.5,
+    "dx": -1142,
     "dy": 640,
-    "z": 4
+    "z": 4,
+    "scale": 1.2,
+    "cx": 1364,
+    "cy": 162
   },
   "pegboard": {
-    "dx": 1313.5,
-    "dy": 307.5,
-    "scale": 0.79,
-    "rotate": 1,
+    "dx": 654,
+    "dy": -143,
+    "scale": 0.82,
     "cx": 223.5,
     "cy": 303.639,
     "z": 6
@@ -111,12 +110,6 @@
     "z": 5,
     "deleted": true
   },
-  "moonlight": {
-    "z": 7
-  },
-  "lamp-glow": {
-    "z": 8
-  },
   "sticky-cube": {
     "dx": 1331.5,
     "dy": -19.5,
@@ -124,61 +117,57 @@
     "deleted": true
   },
   "macbook": {
-    "z": 11
+    "z": 11,
+    "cx": 366,
+    "cy": 800,
+    "scale": 1.433,
+    "dx": 456,
+    "dy": 5
   },
   "pookie-mug": {
-    "dx": 603.5,
-    "dy": -0.5,
-    "z": 12
+    "dx": 324.451,
+    "dy": -307,
+    "z": 12,
+    "scale": 1.39
   },
   "clawd": {
-    "dx": 373.5,
-    "dy": 10.5,
-    "scale": 0.63,
+    "dx": -302,
+    "dy": 9,
+    "scale": 0.94,
     "cx": 754,
     "cy": 771,
     "z": 13
   },
   "sprite-can": {
-    "dx": 15,
-    "dy": -1.5,
-    "z": 14
-  },
-  "lamp": {
-    "dx": -3.8,
-    "dy": 91.2,
-    "scale": 1.15,
-    "rotate": 1,
-    "cx": 897.496,
-    "cy": 609.5,
-    "z": 15
+    "dx": 546,
+    "dy": 9,
+    "z": 24,
+    "scale": 1.47,
+    "cx": 566,
+    "cy": 800
   },
   "lamp-books": {
-    "dx": -92.5,
-    "dy": 4,
-    "scale": 0.71,
-    "rotate": 90,
+    "dx": -1016,
+    "dy": 3,
+    "z": 5,
     "cx": 920,
-    "cy": 749.45
-  },
-  "switchboard": {
-    "dx": -14.5,
-    "dy": 101,
-    "z": 16
+    "cy": 800
   },
   "platform-sign": {
-    "dx": -1265.5,
+    "dx": -1336,
     "dy": -118.5,
-    "scale": 0.72,
+    "scale": 0.67,
     "cx": 1244.75,
-    "cy": 218.8
+    "cy": 218.8,
+    "deleted": true
   },
   "wall-frame": {
-    "dx": -477.5,
-    "dy": 481,
-    "scale": 0.55,
+    "dx": -315.571,
+    "dy": 463,
+    "scale": 0.71,
     "cx": 1175.5,
-    "cy": 264
+    "cy": 264,
+    "deleted": true
   },
   "polaroid-2": {
     "dx": 1364.5,
@@ -188,8 +177,12 @@
     "cy": 40.958
   },
   "key-clicker": {
-    "dx": 705,
-    "dy": 11.5
+    "cx": 700,
+    "cy": 800,
+    "dx": 969,
+    "dy": 9,
+    "scale": 1.13,
+    "z": 23
   },
   "old-laptop": {
     "dx": 44.5,
@@ -206,25 +199,39 @@
     "deleted": true
   },
   "notebook": {
-    "dx": 201.5,
-    "dy": 9.5,
-    "z": 19
+    "dx": -285.152,
+    "dy": -292.311,
+    "z": 19,
+    "scale": 1.38,
+    "deleted": true
   },
   "paper-ball": {
     "z": 20,
     "deleted": true
   },
   "calendar": {
-    "dx": 343,
-    "dy": -2.5,
-    "scale": 1.13,
+    "dx": 377.266,
+    "dy": -21,
+    "scale": 1.525,
     "cx": 1012.72,
     "cy": 752.82,
     "z": 21
   },
   "speaker": {
-    "dx": 162.5,
+    "dx": 49,
     "dy": 6.5,
-    "z": 22
+    "z": 22,
+    "scale": 1.85,
+    "cx": 1514,
+    "cy": 800
+  },
+  "polaroid-series": {
+    "cx": 1537,
+    "cy": 611.139,
+    "dx": -659.5,
+    "dy": -450.5,
+    "scale": 1.0379746835443038,
+    "rotate": -1,
+    "z": 6.5
   }
 }

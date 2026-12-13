@@ -81,7 +81,7 @@ export function SpeakerPlayer({ x, y, scale, children }: { x: number; y: number;
   const pauseButton = useRef<HTMLButtonElement>(null);
   const openButton = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => { setHost(button.current?.closest("[data-lamp]") ?? null); }, []);
+  useEffect(() => { setHost(button.current?.closest("[data-desk-root]") ?? null); }, []);
 
   useEffect(() => {
     if (open && listOpen) firstTrack.current?.focus();
@@ -191,10 +191,12 @@ export function SpeakerPlayer({ x, y, scale, children }: { x: number; y: number;
 
     {/* The handwritten note on the desk's front edge, pointing up at the speaker. It reads leftwards
         from the arrow so it stays on screen when the speaker sits near the right edge. */}
-    <g className={styles.hint} transform={`translate(${x} ${y})`} aria-hidden="true">
-      <path className={styles.hintArrow} pathLength={1} d="M-36 62 C -58 54, -60 34, -42 28 C -28 24, -24 38, -36 40 C -50 42, -40 18, -12 10" />
-      <path className={styles.hintArrowHead} pathLength={1} d="M-24 6 L-11 9.5 L-17 21" />
-      <text className={styles.hintText} x="-30" y="74" textAnchor="end">keep listening and exploring</text>
+    <g className={styles.hint} transform={`translate(${x + 29} ${y})`} aria-hidden="true">
+      <g className={styles.lettering}>
+        <path className={styles.hintArrow} transform="scale(.82 .43)" pathLength={1} d="M-36 62 C -58 54, -60 34, -42 28 C -28 24, -24 38, -36 40 C -50 42, -40 18, -12 10" />
+        <path className={styles.hintArrowHead} transform="scale(.82 .43)" pathLength={1} d="M-24 6 L-11 9.5 L-17 21" />
+        <text className={styles.hintText} x="-49" y="32" textAnchor="end">pick a song</text>
+      </g>
     </g>
 
     {host && (open || playing) && createPortal(
