@@ -1,5 +1,14 @@
 /* Text on the MacBook's macOS desktop. Sizes are in room units (the scene's viewBox). */
 
+@media (prefers-reduced-motion: no-preference) {
+  .desktop { animation: showDesktop .18s ease-out; }
+}
+
+@keyframes showDesktop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .desktop text {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
 }

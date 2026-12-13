@@ -30,8 +30,18 @@
   background:radial-gradient(ellipse 50% 42% at 11% 83%, #ffd49524, transparent),
     url(/concepts/desk/delhi-evening.webp) center top/100% 100% no-repeat;
 }
-.scene { --rack-y:0px; --rack-x:0px; }
-.stage { position:absolute; width:100%; bottom:var(--desk-h); aspect-ratio:2046/800; }
+.art canvas {width:calc(62% + 16px); height:calc(80% + 2px);}
+.scene { container-type:size; }
+.stage {
+  position:absolute; width:100%; bottom:var(--desk-h); aspect-ratio:2046/800;
+  /* Convert scene lengths into the 2046-unit SVG before JS loads. tan(atan2(a,b))
+     gives a unitless a/b even on browsers without CSS length division. */
+  --scene-height:calc(2046px * tan(atan2(100cqh, 100cqw)));
+  --rack-x:0px;
+  --rack-y:calc(639px - max(.50 * var(--scene-height), .279 * 2046px));
+  --label-y:calc(560px - .503 * var(--scene-height));
+  --lettering-scale:min(1, (2046 * tan(atan2(var(--desk-h) - 8px, 100cqw)) - 7) / 74);
+}
 .stage [data-edit-id="pegboard"], .stage [data-edit-id="polaroid-series"] { translate:var(--rack-x) var(--rack-y); }
 .stage [role=button] { cursor:pointer; }
 .stage [data-edit-id][role=button] > g { transition:translate .26s ease-out,filter .26s; }
@@ -114,6 +124,12 @@
   .viewport {overflow-x:auto; overflow-y:hidden; scrollbar-width:none; overscroll-behavior-x:contain;}
   .viewport::-webkit-scrollbar {display:none;}
   .scene {width:max(calc(1.94 * var(--lower)), min(225vw,890px), 108vw);}
+  .viewport:not([data-pannable]) .scene {translate:calc(50vw - 50%) 0;}
+  .stage {
+    --screen-width:calc(2046px * tan(atan2(100vw, 100cqw)));
+    --rack-x:calc((2046px - var(--screen-width)) / 2 + max(.11 * 2046px, .245 * var(--screen-width)) - 1078.5px);
+    --rack-y:calc(639px - .553 * var(--scene-height));
+  }
   .swipe {display:flex; left:auto; right:var(--gutter); pointer-events:none; font-size:13px; gap:6px; }
   .swipe { bottom:0; height:calc(var(--desk-h) - 12px); padding:0; }
   .stage [data-edit-id="speaker"] > g > g[aria-hidden] {display:none;}
@@ -127,11 +143,11 @@
 
 @media (prefers-reduced-motion:no-preference) {
   .greeting > svg path {
-    stroke-dasharray:1 1; animation:writeChalk .1s ease-in-out both;
+    stroke-dasharray:1 1; animation:writeChalk .1s linear both;
   }
-  .intro h1 {animation:arrive .55s ease-out 1.6s both;}
-  .intro .summary {animation:arrive .48s ease-out 1.77s both;}
-  .intro .links {animation:arrive .42s ease-out 1.88s both;}
+  .intro h1 {animation:arrive .34s ease-out .6s both;}
+  .intro .summary {animation:arrive .31s ease-out .67s both;}
+  .intro .links {animation:arrive .28s ease-out .74s both;}
   .intro .links:focus-within, .home[data-editing] .intro > * {animation:none;}
 }
 @keyframes writeChalk {
@@ -140,8 +156,8 @@
   to {stroke-dashoffset:0; opacity:1;}
 }
 @keyframes arrive {
-  from {opacity:0; transform:translateY(8px);}
-  to {opacity:1; transform:translateY(0);}
+  from {opacity:0; transform:translateY(5px);}
+  to {opacity:1; transform:none;}
 }
 @media(max-width:1150px) and (min-width:901px) {
  .summary {font-size:1.63vw;}

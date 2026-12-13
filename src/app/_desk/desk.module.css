@@ -308,9 +308,8 @@
   right: 0;
   bottom: 0;
   height: var(--desk-h);
-  /* Wood: long grain along the desk, plank seams, the lit top surface and its darker front edge. */
+  /* Use the wood grain from the wall illustration, with plank seams and a lit edge. */
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='640' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.004 0.32' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.08 0 0 0 0 0.03 0 0 0 0.32 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E") 0 0 / 640px 100%,
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 220px),
     linear-gradient(180deg, #ffb65c45 0, #c9602638 12px, #4117104d 13px, #35110d55 42%, #190807c0 100%),
     url(/concepts/desk/delhi-evening.webp) center 94.3% / 100% 800% no-repeat,
@@ -560,31 +559,31 @@
 }
 
 .boot {
-  animation: deskBoot 1s linear both;
+  animation: deskBoot .56s linear both;
 }
 
 .bootLogo {
-  animation: deskLogo .92s ease .03s both;
+  animation: deskLogo .5s ease both;
 }
 
 .bootBar {
   transform-box: fill-box;
   transform-origin: left center;
-  animation: deskBootBar .66s ease-in-out .14s both;
+  animation: deskBootBar .38s ease-in-out .06s both;
 }
 
 .hello {
-  animation: deskHello 1.18s ease .94s both;
+  animation: deskHello .75s ease .46s both;
 }
 
 .helloStroke {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: deskWrite .8s ease-in-out 1s both;
+  animation: deskWrite .44s ease-in-out .51s both;
 }
 
 @keyframes deskBoot {
-  0%, 97% { opacity: 1; }
+  0%, 85% { opacity: 1; }
   100% { opacity: 0; }
 }
 

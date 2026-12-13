@@ -9,8 +9,9 @@
 }
 
 .calMonth {
-  font-family: var(--desk-display), Georgia, serif;
-  font-size: 13px;
+  /* Avoid loading a full italic font just for the tiny month on the desk. */
+  font-family: Georgia, serif;
+  font-size: 12px;
   font-style: italic;
   font-weight: 600;
   fill: #1d2333;

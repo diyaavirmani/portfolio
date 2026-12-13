@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
 import { Github, Linkedin, Mail, Sparkle, Pencil, MoveHorizontal } from "lucide-react";
@@ -16,7 +16,6 @@ import { SiteNav, type PanelId } from "./site-panels";
 import PlatformSign from "./platform-sign";
 import WallFrame from "./wall-frame";
 import KeyClicker from "./key-clicker";
-import MacDesktop from "./mac-desktop";
 import ChalkGreeting from "./chalk-greeting";
 import { OldLaptop } from "./old-laptop";
 import { PenCup } from "./pen-note";
@@ -27,10 +26,14 @@ import PolaroidSeries from "./polaroid-series";
 import DigitalClock from "./digital-clock";
 import { Editable, Layer, LayoutProvider, useDeskLayout, useEditableProps } from "./editable";
 import type { EditableId } from "./editable-ids";
+import s from "./desk.module.css";
+
+// The boot animation and wallpaper are visible immediately. Load the desktop's
+// detailed icons and live status indicators separately from the first paint.
+const MacDesktop = dynamic(() => import("./mac-desktop"), { ssr: false });
 
 // Edit mode is a design tool for development only; production builds never load it.
 const DeskEditor = process.env.NODE_ENV === "development" ? dynamic(() => import("./editor"), { ssr: false }) : null;
-import s from "./desk.module.css";
 
 /* ---------- Deterministic scene data (identical on server and client) ---------- */
 
@@ -217,7 +220,10 @@ function PookieMug({ id }: { id: EditableId }) {
   </Editable>;
 }
 
-function Room({ time, svgRef, frame }: { time: { h: number; m: number } | null; svgRef: RefObject<SVGSVGElement>; frame: { x: number; width: number } }) {
+const frame = { x: -201, width: 2046 };
+
+// The clock and calendar update themselves. Opening a panel shouldn't redraw the entire SVG.
+const Room = memo(function Room({ svgRef }: { svgRef: RefObject<SVGSVGElement> }) {
   return <svg ref={svgRef} className={s.roomSvg} viewBox={`${frame.x} 0 ${frame.width} 800`} role="group" aria-label="Diya’s interactive desk in New Delhi" preserveAspectRatio="xMidYMax slice">
     <defs>
       <linearGradient id="desk-sky" x1="0" y1="0" x2="0" y2="1">
@@ -516,7 +522,7 @@ function Room({ time, svgRef, frame }: { time: { h: number; m: number } | null; 
     </Layer>
 
   </svg>;
-}
+});
 
 /* ---------- Page ---------- */
 
@@ -530,23 +536,7 @@ function DeskPage() {
   const roomRef = useRef<SVGSVGElement>(null);
   const introGone = Boolean(layout.intro?.deleted || layout.intro?.hidden);
 
-  // A fixed frame that never rescales itself; Diya places things by hand. It is wide enough that the
-  // edge pieces (Platform sign, clock, wire grid, speaker) stay fully in view, and a little wider
-  // again so the room sits slightly smaller on screen.
-  const frame = { x: -201, width: 2046 };
-  const [time, setTime] = useState<{ h: number; m: number } | null>(null);
   useCanPsst();
-
-  useEffect(() => {
-    const format = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "numeric", hourCycle: "h23" });
-    const tick = () => {
-      const parts = format.formatToParts(new Date());
-      setTime({ h: Number(parts.find((part) => part.type === "hour")?.value ?? 0), m: Number(parts.find((part) => part.type === "minute")?.value ?? 0) });
-    };
-    tick();
-    const timer = window.setInterval(tick, 30000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   const scene = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -570,7 +560,7 @@ function DeskPage() {
     return () => window.removeEventListener("keydown",key);
   }, [editing]);
 
-  const run: Trigger = (action, source) => {
+  const run = useCallback<Trigger>((action, source) => {
     if (editing) return;
     if (action === "note") { document.querySelector<HTMLButtonElement>("[data-note-trigger]")?.click(); return; }
     if (action === "calendar" || action === "music") {
@@ -581,7 +571,7 @@ function DeskPage() {
     }
     trigger.current = source;
     setPanel(action);
-  };
+  }, [editing]);
 
   return <DeskActions.Provider value={run}>
     <div className={s.root + " " + ui.home} data-desk-root="" data-editing={editing || undefined}>
@@ -614,7 +604,7 @@ function DeskPage() {
           <div ref={scene} className={ui.scene}>
             <div className={s.deskTop} data-desk-top="" aria-hidden="true" />
             <div className={ui.stage}>
-              <Room time={time} svgRef={roomRef} frame={frame} />
+              <Room svgRef={roomRef} />
             </div>
           </div>
         </div>

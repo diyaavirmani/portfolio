@@ -61,9 +61,16 @@ function Digit({ ch, x, y, w, h, t, ghost = true }: Seg) {
     c: vseg(x + w - t / 2, y + h / 2 + g, y + h - t / 2 - g, t),
   };
   const on = DIGITS[ch] ?? "";
-  return <g>
-    {Object.entries(segments).map(([name, points]) => (on.includes(name) || ghost) && <polygon key={name} points={points} fill={on.includes(name) ? LIT : GHOST} />)}
-  </g>;
+  // Group segments by colour so each digit needs at most two SVG paths.
+  let lit = "", dim = "";
+  for (const [name, points] of Object.entries(segments)) {
+    if (on.includes(name)) lit += `M${points}Z`;
+    else if (ghost) dim += `M${points}Z`;
+  }
+  return <>
+    {dim && <path d={dim} fill={GHOST} />}
+    {lit && <path d={lit} fill={LIT} />}
+  </>;
 }
 
 // Fourteen-segment letters for the weekday, drawn as thin strokes.
@@ -82,13 +89,17 @@ function Letter({ ch, x, y, w, h, t, ghost = true }: Seg) {
   };
   const on = LETTERS[ch] ?? [];
   const gap = 0.16;
+  let lit = "", dim = "";
+  for (const [name, [[x1, y1], [x2, y2]]] of Object.entries(strokes)) {
+    const dx = (x2 - x1) * gap;
+    const dy = (y2 - y1) * gap;
+    const line = `M${x1 + dx} ${y1 + dy}L${x2 - dx} ${y2 - dy}`;
+    if (on.includes(name)) lit += line;
+    else if (ghost) dim += line;
+  }
   return <g strokeWidth={t} strokeLinecap="round">
-    {Object.entries(strokes).map(([name, [[x1, y1], [x2, y2]]]) => {
-      const dx = (x2 - x1) * gap;
-      const dy = (y2 - y1) * gap;
-      if (!on.includes(name) && !ghost) return null;
-      return <line key={name} x1={x1 + dx} y1={y1 + dy} x2={x2 - dx} y2={y2 - dy} stroke={on.includes(name) ? LIT : GHOST} strokeOpacity={on.includes(name) ? 1 : 0.7} />;
-    })}
+    {dim && <path d={dim} stroke={GHOST} strokeOpacity={0.7} />}
+    {lit && <path d={lit} stroke={LIT} />}
   </g>;
 }
 
