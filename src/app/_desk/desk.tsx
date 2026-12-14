@@ -16,7 +16,7 @@ import { SiteNav, type PanelId } from "./site-panels";
 import PlatformSign from "./platform-sign";
 import WallFrame from "./wall-frame";
 import KeyClicker from "./key-clicker";
-import WhoAmI from "./who-am-i";
+import NameKeys from "./name-keys";
 import { OldLaptop } from "./old-laptop";
 import { PenCup } from "./pen-note";
 import LampBooks from "./lamp-books";
@@ -579,7 +579,10 @@ function DeskPage() {
   }, [editing, show]);
 
   return <DeskActions.Provider value={run}>
-    <div className={s.root + " " + ui.home} data-desk-root="" data-editing={editing || undefined}>
+    {/* Scripted focus can inherit :focus-visible when clicking an already tabbed key. */}
+    <div className={s.root + " " + ui.home} data-desk-root="" data-editing={editing || undefined}
+      onPointerDownCapture={event => { event.currentTarget.dataset.deskPointer = ""; }}
+      onKeyDownCapture={event => { delete event.currentTarget.dataset.deskPointer; }}>
       <a className={s.skip} href="#top">Skip to main content</a>
       <SiteNav open={open} visited={visited} run={run} onSelect={show}
         onClose={() => {
@@ -615,7 +618,7 @@ const DeskScene = memo(function DeskScene({ roomRef, run }: { roomRef: RefObject
       "--scale": layout.intro?.scale ?? 1,
       "--rotation": (layout.intro?.rotate ?? 0) + "deg",
     } as CSSProperties}>
-      <WhoAmI disabled={editing} onOpen={source => run("about", source)} />
+      <NameKeys disabled={editing} onOpen={source => run("about", source)} />
       <div className={ui.links} aria-label="Contact links">
         <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><Github /></a>
         <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><Linkedin /></a>

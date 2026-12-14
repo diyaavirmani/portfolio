@@ -1,0 +1,76 @@
+.name {
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:2.4%;
+  width:100%;
+  container-type:inline-size;
+  touch-action:manipulation;
+}
+.cap {
+  position:relative;
+  aspect-ratio:1 / 1.04;
+  border-radius:16%;
+  background:conic-gradient(from -45deg, #7a86bb, #aeb6db 24%, #848bb9 26%, #606594 47%,
+    #353963 51%, #323659 73%, #434b76 76%, #636d9c);
+  box-shadow:inset 0 1px 2px #fff7ecab, inset 0 -2px 2px #14183894,
+    0 .65cqw 0 #202443, -.6cqw 1.6cqw 1.6cqw #03061b94, -.5cqw 3cqw 5cqw #05081859;
+  rotate:-4deg;
+}
+.cap:nth-child(2) { rotate:-1deg; translate:0 -7%; }
+.cap:nth-child(3) { rotate:2deg; translate:0 -3%; }
+.cap:nth-child(4) { rotate:5deg; translate:0 4%; }
+.face {
+  position:absolute;
+  inset:5% 7.5% 13%;
+  overflow:hidden;
+  border-radius:13%;
+  background:linear-gradient(165deg, #384678 2%, #5864a0 39%, #9c83bb 65%, #efa4ad 83%);
+  box-shadow:0 .55cqw .6cqw #161534a6;
+  transition:transform .15s ease-out;
+}
+.cap:nth-child(2) .face { background:linear-gradient(170deg, #3c4578, #6d6bac 46%, #cea0bd 69%, #fbb4b5 83%); }
+.cap:nth-child(3) .face { background:linear-gradient(170deg, #413e76, #7763a2 45%, #c587ad 66%, #fdb7a8 85%); }
+.cap:nth-child(4) .face { background:linear-gradient(173deg, #423f73, #7665a1 45%, #c787a5 68%, #ffbdad 82%); }
+.face::after, .face svg {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+.face::after {
+  content:"";
+  border-radius:inherit;
+  box-shadow:inset -.3cqw .3cqw .45cqw #ffefec70, inset .25cqw -.15cqw .5cqw #1c205499;
+}
+.letter {
+  position:relative;
+  display:block;
+  font:700 14cqw/1.06 Georgia, "Times New Roman", serif;
+  color:#fff3d9;
+  text-shadow:0 .4cqw .45cqw #28254da6;
+}
+.cap:first-child .letter {font-size:12.8cqw;line-height:1.2;}
+/* Give each key its own keyboard highlight, without a rectangle on the wall. */
+.name[type=button]:focus {outline:none;}
+[data-desk-root]:not([data-desk-pointer]) .name:focus-visible .cap {
+  box-shadow:0 0 0 2px #eae6ff, 0 0 4cqw #988effa1, 0 .65cqw 0 #202443;
+}
+@media (forced-colors:active) {
+  [data-desk-root]:not([data-desk-pointer]) .name:focus-visible {outline:2px solid Highlight;outline-offset:6px;}
+}
+@media (hover:hover) {
+  .name:hover .face {transform:translateY(-3%);}
+  .name .cap:hover .face {transform:translateY(-6%);}
+}
+.name:active .cap .face {transform:translateY(6%);transition-duration:.06s;}
+@media (prefers-reduced-motion:no-preference) {
+  .cap { animation:settle .38s ease-out; }
+  .cap:nth-child(2) {animation-delay:55ms;}
+  .cap:nth-child(3) {animation-delay:110ms;}
+  .cap:nth-child(4) {animation-delay:165ms;}
+}
+@keyframes settle {
+  0% {transform:translateY(-10%);}
+  64% {transform:translateY(2%);}
+  100% {transform:translateY(0);}
+}
