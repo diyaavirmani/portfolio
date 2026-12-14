@@ -102,10 +102,10 @@
   top:38%;
   left:21%;
   translate:-50% -50%;
-  width:min(31vw, max(50svh, 24vw), 470px);
+  width:min(31vw, max(40svh, 17vw), 440px);
   display:grid;
   justify-items:center;
-  gap:clamp(20px, 2.2vw, 34px);
+  gap:8px;
 }
 .links {justify-content:center;gap:6px;}
 .links a { color:#eee7da; }
@@ -148,8 +148,8 @@
     top:calc(var(--intro-area) * .5 + 33px);
     left:50%;
     translate:-50% -50%;
-    width:min(81vw, 400px);
-    gap:18px;
+    width:min(69vw, calc(var(--intro-area) - 118px), 340px);
+    gap:4px;
   }
   .viewport {top:auto;bottom:0;height:var(--lower);}
   .sky {top:auto;height:calc(var(--lower) - var(--desk-h));}
@@ -175,7 +175,7 @@
 @media(max-width:480px) and (max-height:735px) {
   .room {--intro-area:clamp(248px, 100svh - 320px, 293px); --lower:max(320px,calc(100svh - var(--intro-area)));}
   .scene {width:max(calc(1.94 * var(--lower)), min(207vw,785px));}
-  .intro {top:calc(var(--intro-area) * .5 + 26px); width:min(81vw, 318px);}
+  .intro {top:calc(var(--intro-area) * .5 + 26px); width:calc(var(--intro-area) - 105px);}
 }
 @media(min-width:601px) and (max-width:900px) and (max-aspect-ratio:1.1999) {
   .art {width:158%;}
@@ -194,7 +194,7 @@
 /* At narrow landscape widths keep the whole scene reachable in one place. */
 @media(min-width:700px) and (max-width:900px) and (min-aspect-ratio:1.2) {
   .room {height:max(100svh,434px);}
-  .intro {top:38%;width:31vw;gap:14px;}
+  .intro {top:38%;width:min(31vw, max(40svh, 156px));gap:2px;}
   .links a {height:32px; width:36px;}
   .links svg {width:16px;}
 }

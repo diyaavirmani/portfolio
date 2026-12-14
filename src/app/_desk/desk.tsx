@@ -16,7 +16,7 @@ import { SiteNav, type PanelId } from "./site-panels";
 import PlatformSign from "./platform-sign";
 import WallFrame from "./wall-frame";
 import KeyClicker from "./key-clicker";
-import NameKeys from "./name-keys";
+import WhoAmI from "./who-am-i";
 import { OldLaptop } from "./old-laptop";
 import { PenCup } from "./pen-note";
 import LampBooks from "./lamp-books";
@@ -618,7 +618,7 @@ const DeskScene = memo(function DeskScene({ roomRef, run }: { roomRef: RefObject
       "--scale": layout.intro?.scale ?? 1,
       "--rotation": (layout.intro?.rotate ?? 0) + "deg",
     } as CSSProperties}>
-      <NameKeys disabled={editing} onOpen={source => run("about", source)} />
+      <WhoAmI disabled={editing} onOpen={source => run("about", source)} />
       <div className={ui.links} aria-label="Contact links">
         <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><Github /></a>
         <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><Linkedin /></a>
