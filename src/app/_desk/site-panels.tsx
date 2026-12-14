@@ -121,15 +121,13 @@ export function SiteNav({ current, run, onSelect, onClose, children }: NavProps)
           const next = PANELS[index + (dx < 0 ? 1 : -1)];
           if (next) onSelect(next.id);
         }}>
-        <div className={styles.track}>
-          {PANELS.map(({ id, Page }) => <section key={id} id={`page-${id}`} role="tabpanel"
-            className={id === "about" ? `${styles.page} ${styles.postcard}` : styles.page}
-            aria-labelledby={`nav-${id}`} aria-hidden={current !== id}
-            ref={el => { if (el) el.inert = current !== id; }}
-            tabIndex={current === id ? 0 : -1}>
-            <Page />
-          </section>)}
-        </div>
+        {PANELS.map(({ id, Page }) => <section key={id} id={`page-${id}`} role="tabpanel"
+          className={id === "about" ? `${styles.page} ${styles.postcard}` : styles.page}
+          aria-labelledby={`nav-${id}`} aria-hidden={current !== id}
+          ref={el => { if (el) el.inert = current !== id; }}
+          tabIndex={current === id ? 0 : -1}>
+          <Page />
+        </section>)}
       </div>
     </div>}
   </div>;

@@ -9,7 +9,8 @@
   background:#101a30;
   min-height:100svh;
 }
-.home button, .home a { -webkit-tap-highlight-color:transparent; }
+.home button, .home a, .stage { -webkit-tap-highlight-color:transparent; }
+.home :is(button, a, [role=tabpanel]):focus:not(:focus-visible) {outline:none;}
 .links { display:flex; align-items:center; }
 .edit, .links a {
   display:flex; justify-content:center; align-items:center; width:42px; height:40px; border-radius:40px;
@@ -44,6 +45,12 @@
 }
 .stage [data-edit-id="pegboard"], .stage [data-edit-id="polaroid-series"] { translate:var(--rack-x) var(--rack-y); }
 .stage [role=button] { cursor:pointer; }
+/* Keyboard focus follows the shape of the illustration, including after a dialog closes. */
+.stage [role=button]:focus {outline:none;}
+.stage [role=button]:focus-visible {filter:drop-shadow(0 0 2px var(--gold)) drop-shadow(0 0 7px #ffbe67d9);}
+@media (forced-colors:active) {
+  .stage [role=button]:focus-visible {outline:3px solid Highlight; outline-offset:3px; filter:none;}
+}
 .stage [data-edit-id][role=button] > g { transition:translate .26s ease-out,filter .26s; }
 .stage [data-edit-id][role=button]:is(:hover,:focus-visible) > g { translate:0 -4px; filter:drop-shadow(0 1px 8px #ffce808a); }
 .stage [data-edit-id="pegboard"] { filter:drop-shadow(2px 6px 9px #07081885); }
