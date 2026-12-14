@@ -10,6 +10,5 @@ export const DeskActions = createContext<Trigger | null>(null);
 
 // Named objects are the same navigation controls as their HTML counterparts.
 export const hotspots: Partial<Record<EditableId, [DeskAction, string]>> = {
-  "pookie-mug": ["note", "Take a pen, leave a note"],
   "wall-frame": ["music", "Choose music"],
 };

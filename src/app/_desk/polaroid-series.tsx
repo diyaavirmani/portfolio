@@ -28,7 +28,7 @@ type Strip = {
   caption: string;
 };
 
-const frame = (photo: number) => `/concepts/desk/strip-${photo}-tall.webp`;
+const frame = (photo: number) => `/concepts/desk/thumbs/strip-${photo}.webp`;
 
 const STRIPS: Strip[] = [
   { id: "polaroid-2", at: 220, tilt: 2, frames: [frame(2), frame(3), frame(1)], caption: "" },

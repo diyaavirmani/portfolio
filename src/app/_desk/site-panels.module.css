@@ -1,47 +1,54 @@
 /* The same four controls stay mounted as the desk opens into the notebook. */
 .shell {
-  --bar: 58px;
-  --width: 740px;
+  --bar: 54px;
+  --close-size: 46px;
+  --gap: 10px;
   --edge: max(14px, (100dvh - 734px) / 2);
   --rule: rgb(255 225 179 / 24%);
   --edge-light: rgb(255 221 167 / 36%);
   --grain: url("/concepts/desk/books/paper-grain.png");
-  --motion: .42s cubic-bezier(.2,.75,.22,1);
+  --motion: .26s cubic-bezier(.24,.76,.24,1);
   position: absolute;
   inset: 0;
   z-index: 10;
   pointer-events: none;
-}
-@media (min-width: 701px) {
-  .shell[data-panel="about"] {--width:860px;}
-}
-.shell[data-open=true] {
-  position:fixed;
-  z-index:900;
-  pointer-events:auto;
-  background:rgb(7 12 27 / 52%);
-  backdrop-filter:blur(7px);
   display:flex;
   flex-direction:column;
   align-items:center;
   padding:calc(var(--edge) + var(--bar) + 28px) 20px calc(var(--edge) + 16px);
 }
+.shell[data-open=true] {
+  position:fixed;
+  z-index:900;
+  pointer-events:auto;
+}
+.shell::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:rgb(7 12 27 / 52%);
+  backdrop-filter:blur(7px);
+  pointer-events:none;
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .26s ease, visibility .26s;
+}
+.shell[data-open=true]::before {opacity:1;visibility:visible;}
 .header {
   position:absolute;
   display:flex;
   align-items:center;
-  gap:10px;
   pointer-events:auto;
   left:var(--gutter);
   top:clamp(14px,3vh,38px);
-  width:min(354px,calc(100% - var(--gutter) * 2));
+  width:min(328px,calc(100% - var(--gutter) * 2));
   height:var(--bar);
   translate:0 0;
   transition:top var(--motion), left var(--motion), translate var(--motion), width var(--motion);
 }
 .shell[data-open=true] .header {
   top:var(--edge); left:50%; translate:-50% 0;
-  width:min(412px,calc(100% - 28px));
+  width:min(410px,calc(100% - 28px));
 }
 .nav, .close {
   background:linear-gradient(115deg, var(--wall-bottom), var(--midnight) 65%, #29243b);
@@ -78,6 +85,7 @@
   align-items:center;
   justify-content:center;
   flex:0 0 var(--unit);
+  min-width:0;
   height:100%;
   color:var(--desk-copy);
   border-radius:30px;
@@ -98,25 +106,41 @@
 }
 .nav button[data-active=true] span {max-width:90px; margin-left:8px; opacity:1; transition-delay:0s,.1s,0s;}
 .nav button:focus-visible, .shell .close:focus-visible, .paper a:focus-visible {outline:2px solid var(--gold);outline-offset:1px;}
+.nav button[data-active=false]:focus-visible {position:relative;}
+.nav button[data-active=false]:focus-visible::after {
+  content:attr(aria-label); position:absolute; top:calc(100% + 10px);
+  padding:6px 10px; color:var(--ink); background:var(--cream);
+  border-radius:7px; box-shadow:0 3px 10px #060d2480; pointer-events:none;
+}
 @media(hover:hover) {
   .nav button:hover, .shell .close:hover {color:var(--gold);}
   .nav button:hover svg {transform:translateY(-1px) scale(1.1);}
   .socials a:hover, .titleRow a:hover {background:#ffc67416; color:var(--cream);}
 }
 .close {
-  width:46px; height:46px; flex:none;
+  width:0; height:var(--close-size); flex:none;
+  opacity:0;visibility:hidden;
+  transition:width var(--motion),margin-left var(--motion),opacity .2s,visibility .2s;
   display:grid; place-items:center;
   border-radius:50%; cursor:pointer;
 }
+.shell[data-open=true] .close {
+  width:var(--close-size);
+  margin-left:var(--gap);
+  opacity:1;visibility:visible;
+}
 .close svg {width:22px;height:22px;}
 .paper {
-  width:min(var(--width),100%); height:min(628px,100%); min-height:0;
-  transition:width var(--motion);
+  width:min(860px,100%); height:min(628px,100%); min-height:0;
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(12px) scale(.98);
+  transition:transform var(--motion),opacity .2s ease,visibility .26s;
   position:relative; isolation:isolate;
   color:var(--desk-copy);
-  animation:bookIn .36s cubic-bezier(.17,.8,.15,1) both;
   font-size:16px; line-height:1.46;
 }
+.shell[data-open=true] .paper {opacity:1;visibility:visible;transform:none;}
 .paper::before, .paper::after {
   content:""; position:absolute; inset:5px 3px; z-index:-1;
   background:#854f50 var(--grain);
@@ -140,10 +164,11 @@
   content:""; position:absolute; inset:0; pointer-events:none;
   background:var(--grain); mix-blend-mode:soft-light; opacity:.36;
 }
-/* The active panel rests at the frame's origin, even while its width changes. */
+/* Only the content changes. Fade the outgoing text before the next page arrives. */
 .page {
   position:absolute; inset:0;
-  transition:transform var(--motion), visibility var(--motion);
+  opacity:1;
+  transition:opacity .16s ease-out .08s, transform var(--motion), visibility 0s;
   overflow-x:hidden; overflow-y:auto;
   overscroll-behavior:contain;
   scrollbar-width:thin;
@@ -153,11 +178,13 @@
   overflow-wrap:anywhere;
 }
 .page[aria-hidden="true"] {
+  opacity:0;
   visibility:hidden;
   pointer-events:none;
-  transform:translateX(-100%);
+  transform:translateX(-16px);
+  transition:opacity .08s ease-in, transform .14s ease-in, visibility 0s .08s;
 }
-.page[aria-hidden="false"] ~ .page {transform:translateX(100%);}
+.page[aria-hidden="false"] ~ .page {transform:translateX(16px);}
 .shell .page:focus-visible {outline-offset:-4px; outline-width:2px;}
 .page h2 {
   font:520 clamp(43px,5vw,60px)/1.07 var(--desk-display);
@@ -205,20 +232,20 @@
 .socials a svg {width:24px;height:24px;flex:none;stroke-width:1.7;}
 .socials a svg:last-child {margin-left:auto;width:21px;height:21px;}
 .socials a svg, .titleRow a, .groups section>svg {color:var(--gold);}
-@keyframes bookIn {from {opacity:0;transform:translateY(15px) rotate(-1.5deg);}to{opacity:1;transform:none;}}
 @media(max-width:900px), (max-height:680px) {
-  .shell {--bar:50px; --edge:12px;}
+  .shell {--bar:50px; --edge:12px; --close-size:44px;}
   .header {width:min(320px,calc(100% - var(--gutter) * 2));top:13px;}
   .nav {border-width:5px;}
   .nav button svg {width:19px;height:19px;}
   .nav button {font-size:13px;}
-  .shell[data-open=true] {padding-top:calc(var(--edge) + var(--bar) + 18px);}
-  .shell[data-open=true] .header {width:min(376px,calc(100% - 24px));}
-  .close {width:44px;height:44px;}
+  .shell {padding-top:calc(var(--edge) + var(--bar) + 18px);}
+  .shell[data-open=true] .header {width:min(374px,calc(100% - 24px));}
+}
+@media(max-width:699px), (max-width:900px) and (max-aspect-ratio:1.1999), (max-aspect-ratio:1/1) {
+  .header {left:50%;translate:-50% 0;}
 }
 @media(max-width:660px) {
-  .shell[data-open=true] {padding-inline:14px;padding-bottom:22px;}
-  .header {left:50%;translate:-50% 0;}
+  .shell {padding-inline:14px;padding-bottom:22px;}
   .paper {font-size:15px;height:min(744px,100%);}
   .paper::before {transform:rotate(-1.8deg);}
   .paper::after {transform:rotate(1.3deg);}
@@ -247,13 +274,13 @@
   .nav button {font-size:12px;}
   .nav button[data-active=true] span {margin-left:5px;}
   .page {padding-inline:14px;}
-  .header {gap:4px;}
+  .shell {--gap:4px;}
 }
 @media(max-height:600px) {
   .header {top:7px;}
   .shell {--bar:46px;--edge:6px;}
-  .shell[data-open=true] {padding-top:62px;padding-bottom:12px;}
+  .shell {padding-top:62px;padding-bottom:12px;}
 }
 @media(prefers-reduced-motion:reduce) {
-  .shell, .shell *, .nav::before {animation:none!important;transition:none!important;}
+  .shell, .shell::before, .shell *, .nav::before {animation:none!important;transition:none!important;}
 }

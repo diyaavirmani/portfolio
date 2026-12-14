@@ -7,6 +7,59 @@ import type { DeskAction, Trigger } from "./desk-actions";
 import { PANELS } from "./site-panels";
 import ui from "./studio.module.css";
 
+// The artwork is the control. A keyboard visitor also gets its action in words,
+// including when the mobile panorama scrolls to bring the object into view.
+export function DeskKeyHint({ scene }: { scene: RefObject<HTMLDivElement> }) {
+  const [target, setTarget] = useState<SVGElement | null>(null);
+  const hint = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const root = scene.current;
+    if (!root) return;
+    const focus = (event: FocusEvent) => {
+      const el = event.target;
+      if (!(el instanceof SVGElement) || !el.matches('[role="button"]:focus-visible')) return;
+      // Browsers can leave a partly visible SVG control clipped in the panorama.
+      const box = el.getBoundingClientRect();
+      if (box.left < 8 || box.right > innerWidth - 8) {
+        el.scrollIntoView({ block: "nearest", inline: "center", behavior: "instant" });
+      }
+      setTarget(el);
+    };
+    const clear = () => setTarget(null);
+    root.addEventListener("focusin", focus);
+    root.addEventListener("focusout", clear);
+    root.addEventListener("pointerdown", clear);
+    return () => {
+      root.removeEventListener("focusin", focus);
+      root.removeEventListener("focusout", clear);
+      root.removeEventListener("pointerdown", clear);
+    };
+  }, [scene]);
+
+  useLayoutEffect(() => {
+    const label = hint.current;
+    if (!target || !label) return;
+    const position = () => {
+      const box = target.getBoundingClientRect();
+      const margin = label.offsetWidth / 2 + 8;
+      label.style.left = Math.max(margin, Math.min(innerWidth - margin, box.left + box.width / 2)) + "px";
+      label.style.top = (box.top - 10) + "px";
+    };
+    position();
+    window.addEventListener("scroll", position, true);
+    window.addEventListener("resize", position);
+    return () => {
+      window.removeEventListener("scroll", position, true);
+      window.removeEventListener("resize", position);
+    };
+  }, [target]);
+
+  return target && <span ref={hint} className={ui.keyHint} aria-hidden="true">
+    {target.getAttribute("data-hint") || target.getAttribute("aria-label")}
+  </span>;
+}
+
 type Choice = { name: string; group: string; action: DeskAction };
 const choices: Choice[] = [
   ...PANELS.map(p => ({ name: p.title, group: "Portfolio", action: p.id })),
@@ -89,41 +142,17 @@ export function EveningSky() {
     const el = canvas.current!;
     const ctx = el.getContext("2d");
     if (!ctx) return;
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-    let w = 0, h = 0, frame = 0, last = 0;
-    const specks = Array.from({length: 50}, () => [Math.random(),Math.random(),Math.random()]);
-    const resize = new ResizeObserver(([entry]) => {
-      w = entry.contentRect.width;
-      h = entry.contentRect.height;
-      // The lights occupy only the upper-left portion of the illustration.
-      el.width = el.clientWidth;
-      el.height = el.clientHeight;
-    });
-    resize.observe(el.parentElement!);
-    function draw(t: number) {
-      if (!ctx) return;
-      frame = requestAnimationFrame(draw);
-      if (t - last < 50) return;
-      last = t;
-      ctx.clearRect(0,0,el.width,el.height);
-      for (const [x,y,k] of specks) {
-        const phase = t*.00042 + 46*x;
-        ctx.fillStyle = "rgba(255,212,134," + (.21+.18*Math.sin(phase)) + ")";
-        ctx.beginPath();
-        ctx.arc((.06+x*.56)*w + 12*Math.cos(phase), (.8-((y+t*.000015)%1)*.7)*h, .55 + k*1.1, 0,Math.PI*2);
-        ctx.fill();
-      }
+
+    // Paint once, then let the compositor drift the layer above the wall.
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (let i = 0; i < 50; i++) {
+      ctx.fillStyle = "rgba(255,212,134," + (.1 + .27 * Math.random()) + ")";
+      ctx.beginPath();
+      ctx.arc(Math.random() * el.width, Math.random() * el.height, .55 + Math.random(), 0, Math.PI * 2);
+      ctx.fill();
     }
-    function update() {
-      cancelAnimationFrame(frame);
-      ctx?.clearRect(0,0,el.width,el.height);
-      if (!reduce.matches) frame = requestAnimationFrame(draw);
-    }
-    reduce.addEventListener("change",update);
-    update();
-    return () => { cancelAnimationFrame(frame); reduce.removeEventListener("change",update); resize.disconnect(); };
-  },[]);
+  }, []);
   return <div className={ui.art} aria-hidden="true">
-    <canvas ref={canvas} />
+    <canvas ref={canvas} width={900} height={760} />
   </div>;
 }

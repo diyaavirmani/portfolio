@@ -179,6 +179,7 @@ export function SpeakerPlayer({ x, y, scale, children }: { x: number; y: number;
       tabIndex={editing ? undefined : 0}
       aria-label={editing ? undefined : playing ? `Speaker, ${paused ? "paused on" : "playing"} ${playing.title}. Open the player` : "Speaker. Choose a song to play"}
       aria-expanded={editing ? undefined : open}
+      data-hint={open ? "Close the player" : "Pick a song"}
       onClick={toggle}
       onKeyDown={editing ? undefined : onSpeakerKey}
     >

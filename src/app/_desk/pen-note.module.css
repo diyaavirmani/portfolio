@@ -54,39 +54,13 @@
   from { opacity: 0; transform: translate(-50%, calc(-100% - 4px)) rotate(-2deg); }
 }
 
-/* Keyboard and screen-reader route to the same note; it only shows while focused. */
-.keyboardButton {
-  position: fixed;
-  top: 76px;
-  left: 16px;
-  z-index: 70;
-  min-height: 44px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 12px;
-  background: #f3e6c8;
-  color: #1d2333;
-  font: 700 16px/1 var(--desk-body), system-ui, sans-serif;
-  cursor: pointer;
-  clip-path: inset(50%);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.keyboardButton:focus-visible {
-  clip-path: none;
-  opacity: 1;
-  pointer-events: auto;
-  outline: 3px solid #f2b45a;
-  outline-offset: 3px;
-}
-
 .backdrop {
   position: fixed;
   inset: 0;
   z-index: 80;
   display: grid;
-  place-items: center;
+  place-items: safe center;
+  overflow-y: auto;
   padding: 16px;
   background: rgba(8, 11, 22, 0.46);
   animation: fade 0.25s ease-out;
@@ -109,7 +83,7 @@
   font-family: var(--desk-body), system-ui, sans-serif;
   box-shadow: 0 1px 1px rgba(0, 0, 0, 0.12), 0 24px 34px -16px rgba(0, 0, 0, 0.6), 0 6px 12px rgba(0, 0, 0, 0.18);
   transform: rotate(-1.4deg);
-  animation: flyIn 0.55s cubic-bezier(0.2, 0.9, 0.25, 1.04) both;
+  animation: flyIn 0.32s cubic-bezier(0.2, 0.9, 0.25, 1.04) both;
 }
 
 .note.leaving {
@@ -189,6 +163,7 @@
   line-height: 1.45;
   color: #4a3f28;
 }
+.closed a {font-weight:700;text-decoration:underline;text-underline-offset:2px;}
 
 .count {
   margin: 6px 0 12px;
@@ -266,7 +241,7 @@
   color: #f3e6c8;
 }
 
-.send:disabled {
+.send:disabled, .send[aria-disabled=true] {
   opacity: 0.45;
   cursor: default;
 }

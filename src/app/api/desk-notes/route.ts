@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { noteStore } from "@/lib/desk-notes";
+import { notionInbox } from "@/lib/notion-inbox";
 
-// Takes a note left at the desk and files it in Diya's desk diary. Nothing is sent by email and
-// nothing a visitor writes is ever sent back to them.
+// Each note has a single destination. Never return the note or the Notion URL.
 export const dynamic = "force-dynamic";
 
 const MAX_MESSAGE = 280;
@@ -35,9 +35,6 @@ function clean(value: unknown, max: number) {
 const answer = (status: number, body: Record<string, unknown>) => NextResponse.json(body, { status });
 
 export async function POST(request: Request) {
-  const store = noteStore();
-  if (!store) return answer(503, { error: "closed" });
-
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY) return answer(413, { error: "too-large" });
   let body: unknown;
   try {
@@ -48,12 +45,15 @@ export async function POST(request: Request) {
   if (typeof body !== "object" || body === null || Array.isArray(body)) return answer(400, { error: "invalid" });
   const input = body as Record<string, unknown>;
 
-  // The hidden "website" field is only ever filled in by bots: pretend it worked and drop the note.
-  if (typeof input.website === "string" && input.website !== "") return answer(201, { ok: true });
+  // A filled spam trap is not a successful save, even if a browser autofilled it.
+  if (input.website) return answer(400, { error: "invalid" });
 
   const message = clean(input.message, MAX_MESSAGE);
   const from = input.from === undefined || input.from === "" ? "" : clean(input.from, MAX_FROM);
   if (!message || from === null) return answer(400, { error: "invalid" });
+
+  const store = notionInbox() ?? noteStore();
+  if (!store) return answer(503, { error: "closed" });
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
   if (limited(ip)) return answer(429, { error: "busy" });

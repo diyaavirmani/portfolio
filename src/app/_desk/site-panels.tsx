@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { memo, useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import type Lenis from "lenis";
 import {
   ArrowUpRight, BriefcaseBusiness, Code2, Cpu, Database, Download,
   FileText, Github, Layers3, Linkedin, Mail, Terminal, UserRound, X,
@@ -12,15 +13,16 @@ import { useDeskLayout } from "./editable";
 import styles from "./site-panels.module.css";
 
 export const PANELS = [
-  { id: "about", label: "About", title: "About me", Icon: UserRound, Page: About },
-  { id: "experience", label: "Experience", title: "Experience", Icon: BriefcaseBusiness, Page: Experience },
-  { id: "stack", label: "Stack", title: "Tech stack", Icon: Layers3, Page: Stack },
-  { id: "socials", label: "Contact", title: "Contact", Icon: Mail, Page: Socials },
+  { id: "about", label: "About", title: "About me", Icon: UserRound, Page: memo(About) },
+  { id: "experience", label: "Experience", title: "Experience", Icon: BriefcaseBusiness, Page: memo(Experience) },
+  { id: "stack", label: "Stack", title: "Tech stack", Icon: Layers3, Page: memo(Stack) },
+  { id: "socials", label: "Contact", title: "Contact", Icon: Mail, Page: memo(Socials) },
 ] as const;
 export type PanelId = (typeof PANELS)[number]["id"];
 
 type NavProps = {
-  current: PanelId | null;
+  open: boolean;
+  visited: PanelId[];
   run: Trigger;
   onSelect: (id: PanelId) => void;
   onClose: () => void;
@@ -28,10 +30,10 @@ type NavProps = {
 };
 
 // One persistent bar serves as the desk navigation and the open notebook's tab list.
-export function SiteNav({ current, run, onSelect, onClose, children }: NavProps) {
+export function SiteNav({ open, visited, run, onSelect, onClose, children }: NavProps) {
   const { editing } = useDeskLayout();
-  const [last, setLast] = useState<PanelId>("about");
-  const active = current ?? last;
+  const active = visited[0] ?? "about";
+  const current = open ? active : null;
   const index = PANELS.findIndex(panel => panel.id === active);
   const shell = useRef<HTMLDivElement>(null);
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -39,11 +41,12 @@ export function SiteNav({ current, run, onSelect, onClose, children }: NavProps)
 
   useEffect(() => {
     if (!current) return;
-    setLast(current);
     tabs.current[index]?.focus({ preventScroll: true });
+    const wrapper = document.getElementById("page-" + current);
+    if (!wrapper) return;
+    return smoothCardScroll(wrapper);
   }, [current, index]);
 
-  const open = current !== null;
   useEffect(() => {
     if (!open) return;
     const root = document.documentElement;
@@ -59,7 +62,7 @@ export function SiteNav({ current, run, onSelect, onClose, children }: NavProps)
       onClose();
     } else if (event.key === "Tab") {
       const controls = shell.current?.querySelectorAll<HTMLElement>(
-        'button[tabindex="0"],button[aria-label="Close"],[role="tabpanel"][aria-hidden="false"],[aria-hidden="false"] :is(a[href],button:enabled)'
+        '[role="tab"][aria-selected="true"],button[aria-label="Close"],[role="tabpanel"][aria-hidden="false"],[role="tabpanel"][aria-hidden="false"] :is(a[href],button:enabled)'
       );
       if (!controls?.length) return;
       const first = controls[0], last = controls[controls.length - 1];
@@ -80,7 +83,7 @@ export function SiteNav({ current, run, onSelect, onClose, children }: NavProps)
     }
   }
 
-  return <div ref={shell} className={styles.shell} data-open={open} data-panel={current}
+  return <div ref={shell} className={styles.shell} data-open={open}
     style={{ "--page": index } as CSSProperties}
     role={open ? "dialog" : undefined} aria-modal={open || undefined}
     aria-label={open ? PANELS[index].title : undefined}
@@ -102,10 +105,12 @@ export function SiteNav({ current, run, onSelect, onClose, children }: NavProps)
           <span>{label}</span>
         </button>)}
       </nav>
-      {open ? <button type="button" className={styles.close} aria-label="Close" onClick={onClose}><X /></button> : children}
+      <button type="button" className={styles.close} aria-label="Close" disabled={!open} aria-hidden={!open} onClick={onClose}><X /></button>
+      {!open && children}
     </header>
-    {open && <div className={styles.paper}>
-      <div className={styles.window}
+    {/* Keep one surface through open, switch and close. Defer its contents until first use. */}
+    <div className={styles.paper} aria-hidden={open ? undefined : true}>
+      {visited.length > 0 && <div className={styles.window}
         onTouchStart={event => {
           const t = event.touches[0];
           swipe.current = event.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
@@ -123,14 +128,46 @@ export function SiteNav({ current, run, onSelect, onClose, children }: NavProps)
         }}>
         {PANELS.map(({ id, Page }) => <section key={id} id={`page-${id}`} role="tabpanel"
           className={id === "about" ? `${styles.page} ${styles.postcard}` : styles.page}
-          aria-labelledby={`nav-${id}`} aria-hidden={current !== id}
+          aria-labelledby={`nav-${id}`} aria-hidden={active !== id}
           ref={el => { if (el) el.inert = current !== id; }}
           tabIndex={current === id ? 0 : -1}>
-          <Page />
+          {visited.includes(id) && <Page />}
         </section>)}
-      </div>
-    </div>}
+      </div>}
+    </div>
   </div>;
+}
+
+// Smooth only a scrollable card on wheel-driven devices. The desk, touch swipes
+// and keyboard keep native scrolling. No Lenis code on the initial page load.
+function smoothCardScroll(wrapper: HTMLElement) {
+  const allow = matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)");
+  let scroll: Lenis | undefined;
+  let disposed = false;
+  const update = () => {
+    if (!allow.matches) {
+      scroll?.destroy();
+      scroll = undefined;
+      return;
+    }
+    if (scroll || wrapper.scrollHeight <= wrapper.clientHeight) return;
+    import("lenis").then(({ default: Lenis }) => {
+      if (disposed || !allow.matches || scroll) return;
+      scroll = new Lenis({
+        wrapper, content: wrapper, autoRaf: true, autoResize: false, naiveDimensions: true,
+        lerp: .24, syncTouch: false,
+      });
+    }).catch(() => { /* Native overflow still works if the optional chunk is offline. */ });
+  };
+  const size = new ResizeObserver(update);
+  size.observe(wrapper);
+  allow.addEventListener("change", update);
+  return () => {
+    disposed = true;
+    size.disconnect();
+    allow.removeEventListener("change", update);
+    scroll?.destroy();
+  };
 }
 
 function Experience() {

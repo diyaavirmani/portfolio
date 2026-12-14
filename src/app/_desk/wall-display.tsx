@@ -34,12 +34,12 @@ const PRINT_FOOT = 11;
 // stays where Diya placed it.
 const ENLARGE = 1.15;
 const PRINTS: PrintSpec[] = [
-  { id: "print-messi", src: "/concepts/desk/print-messi-full.webp", x: 202.5, y: 142, photoW: 60, photoH: 80, tilt: -2 },
-  { id: "print-dear-zindagi", src: "/concepts/desk/print-dear-zindagi-full.webp", x: 277.5, y: 140, photoW: 45, photoH: 80, tilt: 1.4 },
-  { id: "print-snoopy", src: "/concepts/desk/print-snoopy-full.webp", x: 337.5, y: 143, photoW: 64.4, photoH: 80, tilt: -1 },
+  { id: "print-messi", src: "/concepts/desk/thumbs/print-messi.webp", x: 202.5, y: 142, photoW: 60, photoH: 80, tilt: -2 },
+  { id: "print-dear-zindagi", src: "/concepts/desk/thumbs/print-dear-zindagi.webp", x: 277.5, y: 140, photoW: 45, photoH: 80, tilt: 1.4 },
+  { id: "print-snoopy", src: "/concepts/desk/thumbs/print-snoopy.webp", x: 337.5, y: 143, photoW: 64.4, photoH: 80, tilt: -1 },
   { id: "print-gym", src: "/concepts/desk/print-gym-full.webp", x: 209.5, y: 258, photoW: 63, photoH: 56, tilt: 1.6 },
   { id: "print-octocat", src: "/concepts/desk/print-octocat-full.webp", x: 288.5, y: 256, photoW: 106.4, photoH: 56, tilt: -1.2 },
-  { id: "print-taylor", src: "/concepts/desk/print-taylor-full.webp", x: -149.6, y: 156, photoW: 51.2, photoH: 80, tilt: 2.2, onWall: true },
+  { id: "print-taylor", src: "/concepts/desk/thumbs/print-taylor.webp", x: -149.6, y: 156, photoW: 51.2, photoH: 80, tilt: 2.2, onWall: true },
 ];
 
 // A small clear adhesive hook with a steel J, for a print hung straight on the wall; (x, y) is the

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DIARY_COOKIE, VISITORS_PATH, diaryAccess } from "@/lib/desk-diary-auth";
 import { noteStore, type DeskNote } from "@/lib/desk-notes";
+import { notionInbox } from "@/lib/notion-inbox";
 import { removeNote, unlockDiary } from "./actions";
 import s from "./diary.module.css";
 
@@ -33,7 +34,10 @@ export default async function DiaryPage({ searchParams }: { searchParams: { wron
           <Link href={VISITORS_PATH}>Visitors</Link>
         </nav>}
       </header>
-      {access === "locked" ? <Unlock wrong={searchParams.wrong} /> : <Notes />}
+      {access === "locked" ? <Unlock wrong={searchParams.wrong} /> : <>
+        {notionInbox() && <p className={s.count}>New notes go to your private Notion inbox.</p>}
+        <Notes />
+      </>}
       <Link className={s.back} href="/">Back to the desk</Link>
     </div>
   </main>;
@@ -51,7 +55,7 @@ function Unlock({ wrong }: { wrong?: string }) {
 
 async function Notes() {
   const store = noteStore();
-  if (!store) return <p className={s.empty}>No note store is set up yet, so visitors can&apos;t leave notes.</p>;
+  if (!store) return notionInbox() ? null : <p className={s.empty}>No note store is set up yet, so visitors can&apos;t leave notes.</p>;
   let notes: DeskNote[];
   try {
     notes = await store.list();

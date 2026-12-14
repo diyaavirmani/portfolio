@@ -31,23 +31,63 @@
   background:radial-gradient(ellipse 50% 42% at 11% 83%, #ffd49524, transparent),
     url(/concepts/desk/delhi-evening.webp) center top/100% 100% no-repeat;
 }
-.art canvas {width:calc(62% + 16px); height:calc(80% + 2px);}
+.art canvas {
+  left:5%; top:8%; width:56%; height:68%;
+  animation:drift 15s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from {transform:translate(-1%, 6%);opacity:.55;}
+  to {transform:translate(1%, -6%);opacity:1;}
+}
 .scene { container-type:size; }
 .stage {
   position:absolute; width:100%; bottom:var(--desk-h); aspect-ratio:2046/800;
-  /* Convert scene lengths into the 2046-unit SVG before JS loads. tan(atan2(a,b))
-     gives a unitless a/b even on browsers without CSS length division. */
-  --scene-height:calc(2046px * tan(atan2(100cqh, 100cqw)));
+  /* Older browsers without typed division can still size the 2046-unit scene. */
+  --aspect:tan(atan2(100cqh, 100cqw));
+  --visible:tan(atan2(100vw, 100cqw));
+  --plank:tan(atan2(var(--desk-h) - 8px, 100cqw));
+  --scene-height:calc(2046px * var(--aspect));
   --rack-x:0px;
   --rack-y:calc(639px - max(.50 * var(--scene-height), .279 * 2046px));
   --label-y:calc(560px - .503 * var(--scene-height));
-  --lettering-scale:min(1, (2046 * tan(atan2(var(--desk-h) - 8px, 100cqw)) - 7) / 74);
+  --lettering-scale:clamp(.25, (2046 * var(--plank) - 7) / 74, 1);
+}
+/* WebKit can return negative ratios for atan2 with container units, flipping
+   the speaker hint over the plant. Use direct length division where available. */
+@supports (width: calc(1px * (1px / 1px))) {
+  .stage {
+    --aspect:calc(100cqh / 100cqw);
+    --visible:calc(100vw / 100cqw);
+    --plank:calc((var(--desk-h) - 8px) / 100cqw);
+  }
 }
 .stage [data-edit-id="pegboard"], .stage [data-edit-id="polaroid-series"] { translate:var(--rack-x) var(--rack-y); }
 .stage [role=button] { cursor:pointer; }
 /* Keyboard focus follows the shape of the illustration, including after a dialog closes. */
 .stage [role=button]:focus {outline:none;}
 .stage [role=button]:focus-visible {filter:drop-shadow(0 0 2px var(--gold)) drop-shadow(0 0 7px #ffbe67d9);}
+.keyHint, .links a:focus-visible::after {
+  position:fixed;
+  z-index:12;
+  pointer-events:none;
+  transform:translate(-50%, -100%);
+  white-space:nowrap;
+  background:var(--cream);
+  color:var(--ink);
+  border-radius:8px;
+  box-shadow:0 3px 10px #060d2480;
+  padding:5px 11px;
+  font-size:14px;
+  font-weight:650;
+}
+.links a:focus-visible {position:relative;outline-width:2px;outline-offset:0;}
+.links a:focus-visible::after {
+  position:absolute;
+  content:attr(aria-label);
+  top:calc(100% + 7px);
+  left:50%;
+  transform:translateX(-50%);
+}
 @media (forced-colors:active) {
   .stage [role=button]:focus-visible {outline:3px solid Highlight; outline-offset:3px; filter:none;}
 }
@@ -55,25 +95,17 @@
 .stage [data-edit-id][role=button]:is(:hover,:focus-visible) > g { translate:0 -4px; filter:drop-shadow(0 1px 8px #ffce808a); }
 .stage [data-edit-id="pegboard"] { filter:drop-shadow(2px 6px 9px #07081885); }
 .intro {
-  position:absolute; z-index:3; top:36.5%; translate:0 -50%; left:var(--gutter); color:#fff1d5;
-  text-shadow:0 2px 18px #100c2129;
+  position:absolute;
+  z-index:3;
+  top:38%;
+  left:21%;
+  translate:-50% -50%;
+  width:min(31vw, max(37svh, 17vw), 440px);
+  display:grid;
+  justify-items:center;
+  gap:8px;
 }
-.greeting {
-  display:block; width:3.48em; height:1em; margin-left:.04em; padding:0;
-  font-size:clamp(30px,min(3vw,5.4vh),65px);
-  color:var(--gold); transform:rotate(-4deg);
-}
-.greeting > svg {width:100%; height:100%; overflow:visible;}
-.intro h1 {
-  font:520 clamp(56px,5.85vw,150px)/1.08 var(--desk-display);
-  letter-spacing:-.043em; font-variation-settings:"opsz" 64, "SOFT" 45; white-space:nowrap;
-  margin:clamp(8px,1.35vh,22px) 0 clamp(14px,2vh,28px) -.045em;
-}
-.intro h1 span { position:relative; color:var(--gold); }
-.intro h1 svg { position:absolute; width:.29em; height:.29em; top:.075em; right:-.23em; stroke-width:1; fill:currentColor; animation:glint 4.2s ease-in-out infinite; }
-@keyframes glint { 0%,100% { transform:rotate(-9deg) scale(.84); } 55% { transform:rotate(15deg) scale(1.12); } }
-.summary { max-width:21em; text-wrap:balance; font-size:clamp(17px,1.45vw,38px); line-height:1.5; letter-spacing:-.012em; color:var(--desk-copy); }
-.links { margin:clamp(16px,2.5vh,32px) 0 0 -10px; gap:8px; }
+.links {justify-content:center;gap:6px;}
 .links a { color:#eee7da; }
 .links a:hover { color:var(--gold); transform:translateY(-3px); }
 .links svg { width:23px; height:23px; }
@@ -98,18 +130,9 @@
 .options button[aria-selected=true] { background:#ffc674; color:#121c31; }
 .options button[aria-selected=true] small { color:#42311b; }
 
-@media(min-aspect-ratio: 16/10) and (min-width: 901px) {
-  .intro { top:33.5%; }
-  .intro h1 { font-size:min(5.85vw,10.4vh); margin:6px 0 12px -.045em; }
-  .summary {font-size:min(1.5vw,2.62vh);}
-  .links {margin-top:2vh;}
-}
 @media(min-aspect-ratio: 19/10) and (min-width: 901px) {
   .room {height:max(100svh,45vw,600px);}
-  .intro {top:31.5%;}
-}
-@media(max-width:1150px) {
-  .intro h1 {font-size:5.85vw;}
+  .intro {top:35%;}
 }
 @media(max-width:699px), (max-width:900px) and (max-aspect-ratio: 1.1999), (max-aspect-ratio:1/1) {
   .home {--gutter:6vw;}
@@ -119,21 +142,23 @@
     height:calc(var(--intro-area) + var(--lower));
     background:linear-gradient(140deg,#0f192d,#1a2743 52%,#182039);
   }
-  .intro {top:calc(var(--intro-area) * .5 + 34px); left:var(--gutter); right:var(--gutter);}
-  .intro h1 {font-size:min(14.7vw,86px); margin:6px 0 14px -.045em;}
-  .greeting {font-size:clamp(31px,7.9vw,46px);}
-  .summary {font-size:clamp(16px,4.35vw,22px); max-width:24em;}
-  .links {margin-top:12px;}
+  .intro {
+    top:calc(var(--intro-area) * .5 + 33px);
+    left:50%;
+    translate:-50% -50%;
+    width:min(69vw, calc(var(--intro-area) - 118px), 340px);
+    gap:4px;
+  }
   .viewport {top:auto;bottom:0;height:var(--lower);}
   .sky {top:auto;height:calc(var(--lower) - var(--desk-h));}
-  .sky {mask-image:linear-gradient(transparent,#000 22%);}
+  .sky {mask-image:linear-gradient(transparent,#000 16%);}
   .art { width:136%; left:auto; right:0; }
   .viewport {overflow-x:auto; overflow-y:hidden; scrollbar-width:none; overscroll-behavior-x:contain;}
   .viewport::-webkit-scrollbar {display:none;}
   .scene {width:max(calc(1.94 * var(--lower)), min(225vw,890px), 108vw);}
   .viewport:not([data-pannable]) .scene {translate:calc(50vw - 50%) 0;}
   .stage {
-    --screen-width:calc(2046px * tan(atan2(100vw, 100cqw)));
+    --screen-width:calc(2046px * var(--visible));
     --rack-x:calc((2046px - var(--screen-width)) / 2 + max(.11 * 2046px, .245 * var(--screen-width)) - 1078.5px);
     --rack-y:calc(639px - .553 * var(--scene-height));
   }
@@ -141,54 +166,17 @@
   .swipe { bottom:0; height:calc(var(--desk-h) - 12px); padding:0; }
   .stage [data-edit-id="speaker"] > g > g[aria-hidden] {display:none;}
 }
-@media(max-width:365px) {
-  .intro h1 {font-size:13.8vw;}
-}
 @media(prefers-reduced-motion:reduce){
   .home *, .home *::before, .home *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
 }
 
-@media (prefers-reduced-motion:no-preference) {
-  .greeting > svg path {
-    stroke-dasharray:1 1; animation:writeChalk .1s linear both;
-  }
-  .intro h1 {animation:arrive .34s ease-out .6s both;}
-  .intro .summary {animation:arrive .31s ease-out .67s both;}
-  .intro .links {animation:arrive .28s ease-out .74s both;}
-  .intro .links:focus-within, .home[data-editing] .intro > * {animation:none;}
-}
-@keyframes writeChalk {
-  from {stroke-dashoffset:1; opacity:0;}
-  4% {opacity:1;}
-  to {stroke-dashoffset:0; opacity:1;}
-}
-@keyframes arrive {
-  from {opacity:0; transform:translateY(5px);}
-  to {opacity:1; transform:none;}
-}
-@media(max-width:1150px) and (min-width:901px) {
- .summary {font-size:1.63vw;}
-}
-@media(max-width:699px), (max-width:900px) and (max-aspect-ratio: 1.1999), (max-aspect-ratio:1/1) {
-  .sky {mask-image:linear-gradient(transparent,#000 16%);}
-  .intro {pointer-events:none;}
-  .intro :is(a,button) {pointer-events:auto;}
-  .intro h1 {font-size:min(14.3vw,86px);}
-}
-@media(max-width:900px) and (max-height:780px) and (max-aspect-ratio:1.1999), (max-width:699px) and (max-height:780px) {
-  .intro h1 {font-size:min(14vw,61px); margin:4px 0 10px -.045em;}
-  .intro .summary {font-size:16px;}
-  .links {margin-top:8px;}
-  .greeting {font-size:29px;}
-}
 @media(max-width:480px) and (max-height:735px) {
-  .room {--intro-area:293px; --lower:max(324px,calc(100svh - 293px));}
+  .room {--intro-area:clamp(248px, 100svh - 320px, 293px); --lower:max(320px,calc(100svh - var(--intro-area)));}
   .scene {width:max(calc(1.94 * var(--lower)), min(207vw,785px));}
-  .intro {top:172px;}
+  .intro {top:calc(var(--intro-area) * .5 + 26px); width:calc(var(--intro-area) - 105px);}
 }
 @media(min-width:601px) and (max-width:900px) and (max-aspect-ratio:1.1999) {
   .art {width:158%;}
-  .intro h1 {font-size:min(11.4vw,76px);}
 }
 
 
@@ -204,11 +192,7 @@
 /* At narrow landscape widths keep the whole scene reachable in one place. */
 @media(min-width:700px) and (max-width:900px) and (min-aspect-ratio:1.2) {
   .room {height:max(100svh,434px);}
-  .intro {top:33%;left:var(--gutter);}
-  .intro h1 {font-size:5.55vw; margin-block:4px 6px;}
-  .greeting {font-size:24px;}
-  .summary {font-size:clamp(12px,1.72vw,14px);}
-  .links {margin-top:3px;}
+  .intro {top:38%;width: min(31vw, max(37svh,156px));gap:2px;}
   .links a {height:32px; width:36px;}
   .links svg {width:16px;}
 }

@@ -3,20 +3,20 @@
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
-import { Github, Linkedin, Mail, Sparkle, Pencil, MoveHorizontal } from "lucide-react";
+import { Github, Linkedin, Mail, Pencil, MoveHorizontal } from "lucide-react";
 import { profile } from "./content";
 import { SonySpeaker } from "./desk-objects";
 import { ClickableCalendar } from "./calendar-planner";
 import SpriteZeroCan from "./sprite-zero-can";
 import { SpeakerPlayer } from "./speaker-player";
 import { DeskActions, type Trigger } from "./desk-actions";
-import { Finder, EveningSky, usePanorama } from "./studio";
+import { DeskKeyHint, Finder, EveningSky, usePanorama } from "./studio";
 import ui from "./studio.module.css";
 import { SiteNav, type PanelId } from "./site-panels";
 import PlatformSign from "./platform-sign";
 import WallFrame from "./wall-frame";
 import KeyClicker from "./key-clicker";
-import ChalkGreeting from "./chalk-greeting";
+import WhoAmI from "./who-am-i";
 import { OldLaptop } from "./old-laptop";
 import { PenCup } from "./pen-note";
 import LampBooks from "./lamp-books";
@@ -156,7 +156,7 @@ function Clawd() {
   };
 
   return <>
-    <image href="/clawd-sticker.png" x="690" y="707" width="128" height="128" preserveAspectRatio="xMidYMid meet" onMouseEnter={show} onMouseLeave={() => setSpot(null)} />
+    <image href="/concepts/desk/thumbs/clawd-sticker.webp" x="690" y="707" width="128" height="128" preserveAspectRatio="xMidYMid meet" onMouseEnter={show} onMouseLeave={() => setSpot(null)} />
     {spot && createPortal(<span className={s.clawdHello} style={{ left: spot.x, top: spot.y }} aria-hidden="true">hello, welcome to my desk</span>, spot.host)}
   </>;
 }
@@ -532,19 +532,21 @@ export default function Desk() {
 }
 
 function DeskPage() {
-  const { layout, editing, setEditing, setSelected } = useDeskLayout();
+  const { editing, setEditing, setSelected } = useDeskLayout();
   const roomRef = useRef<SVGSVGElement>(null);
-  const introGone = Boolean(layout.intro?.deleted || layout.intro?.hidden);
 
   useCanPsst();
 
-  const scene = useRef<HTMLDivElement>(null);
-  const viewport = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLElement | SVGElement | null>(null);
   const [finder, setFinder] = useState(false);
-  const [panel, setPanel] = useState<PanelId | null>(null);
+  // Most recent first. Keep visited cards mounted for the exit and return journey.
+  const [visited, setVisited] = useState<PanelId[]>([]);
+  const [open, setOpen] = useState(false);
+  const show = useCallback((id: PanelId) => {
+    setVisited(pages => pages[0] === id ? pages : [id, ...pages.filter(page => page !== id)]);
+    setOpen(true);
+  }, []);
   const [canEdit, setCanEdit] = useState(false);
-  usePanorama(scene, viewport);
 
   useEffect(() => {
     setCanEdit(new URLSearchParams(location.search).has("edit"));
@@ -562,7 +564,10 @@ function DeskPage() {
 
   const run = useCallback<Trigger>((action, source) => {
     if (editing) return;
-    if (action === "note") { document.querySelector<HTMLButtonElement>("[data-note-trigger]")?.click(); return; }
+    if (action === "note") {
+      roomRef.current?.querySelector("[data-note-trigger]")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      return;
+    }
     if (action === "calendar" || action === "music") {
       const id = action === "music" ? "speaker" : "calendar";
       const el = roomRef.current?.querySelector('[data-edit-id="' + id + '"] [role="button"]');
@@ -570,47 +575,62 @@ function DeskPage() {
       return;
     }
     trigger.current = source;
-    setPanel(action);
-  }, [editing]);
+    show(action);
+  }, [editing, show]);
 
   return <DeskActions.Provider value={run}>
     <div className={s.root + " " + ui.home} data-desk-root="" data-editing={editing || undefined}>
       <a className={s.skip} href="#top">Skip to main content</a>
-      <SiteNav current={panel} run={run} onSelect={setPanel}
-        onClose={() => { setPanel(null); trigger.current?.focus({preventScroll:true}); }}>
+      <SiteNav open={open} visited={visited} run={run} onSelect={show}
+        onClose={() => {
+          const source = trigger.current;
+          const back = source?.closest("nav") ? document.getElementById("nav-" + visited[0]) : source;
+          setOpen(false);
+          back?.focus({ preventScroll:true });
+        }}>
         {DeskEditor && canEdit && <button className={ui.edit} aria-label="Edit layout" aria-pressed={editing} onClick={() => { setSelected(null); setEditing(!editing); }}><Pencil /></button>}
       </SiteNav>
       {DeskEditor && editing && <DeskEditor svgRef={roomRef} />}
-      <main id="top" className={ui.room} aria-labelledby="desk-name">
-        <div className={ui.sky}>
-          <EveningSky />
-        </div>
-        <div className={introGone ? s.srOnly : ui.intro} style={{
-          "--dx": ((layout.intro?.dx ?? 0) / frame.width) * 100 + "%",
-          "--dy": ((layout.intro?.dy ?? 0) / frame.width) * 100 + "vw",
-          "--scale": layout.intro?.scale ?? 1,
-          "--rotation": (layout.intro?.rotate ?? 0) + "deg",
-        } as CSSProperties}>
-          <ChalkGreeting />
-          <h1 id="desk-name">{profile.name}<span>.<Sparkle aria-hidden="true" /></span></h1>
-          <p className={ui.summary}>{profile.introduction}</p>
-          <div className={ui.links} aria-label="Contact links">
-            <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><Github /></a>
-            <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><Linkedin /></a>
-            <a href={"mailto:" + profile.email} aria-label="Email" title="Email Diya"><Mail /></a>
-          </div>
-        </div>
-        <div ref={viewport} className={ui.viewport}>
-          <div ref={scene} className={ui.scene}>
-            <div className={s.deskTop} data-desk-top="" aria-hidden="true" />
-            <div className={ui.stage}>
-              <Room svgRef={roomRef} />
-            </div>
-          </div>
-        </div>
-        <span className={ui.swipe}><MoveHorizontal size={18} /> Swipe to explore</span>
-      </main>
+      <DeskScene roomRef={roomRef} run={run} />
       {finder && trigger.current && <Finder run={run} close={() => setFinder(false)} source={trigger.current} />}
     </div>
   </DeskActions.Provider>;
 }
+
+const DeskScene = memo(function DeskScene({ roomRef, run }: { roomRef: RefObject<SVGSVGElement>; run: Trigger }) {
+  const { layout, editing } = useDeskLayout();
+  const introGone = Boolean(layout.intro?.deleted || layout.intro?.hidden);
+  const scene = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  usePanorama(scene, viewport);
+
+  return <main id="top" className={ui.room} aria-labelledby="desk-name">
+    <div className={ui.sky}>
+      <EveningSky />
+    </div>
+    <h1 className={s.srOnly} id="desk-name">{profile.name}</h1>
+    {!introGone && <div className={ui.intro} style={{
+      "--dx": ((layout.intro?.dx ?? 0) / frame.width) * 100 + "%",
+      "--dy": ((layout.intro?.dy ?? 0) / frame.width) * 100 + "vw",
+      "--scale": layout.intro?.scale ?? 1,
+      "--rotation": (layout.intro?.rotate ?? 0) + "deg",
+    } as CSSProperties}>
+      <WhoAmI disabled={editing} onOpen={source => run("about", source)} />
+      <div className={ui.links} aria-label="Contact links">
+        <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><Github /></a>
+        <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><Linkedin /></a>
+        <a href={"mailto:" + profile.email} aria-label="Email" title="Email Diya"><Mail /></a>
+      </div>
+    </div>}
+    <div ref={viewport} className={ui.viewport}>
+      <div ref={scene} className={ui.scene}>
+        <div className={s.deskTop} data-desk-top="" aria-hidden="true" />
+        <div className={ui.stage}>
+          <Room svgRef={roomRef} />
+        </div>
+      </div>
+    </div>
+    <DeskKeyHint scene={scene} />
+    <span className={ui.swipe}><MoveHorizontal size={18} /> Swipe to explore</span>
+  </main>;
+});

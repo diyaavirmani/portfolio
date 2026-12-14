@@ -200,7 +200,7 @@ export function ClickableCalendar(props: { x: number; y: number; scale?: number 
   return <>
     <g ref={trigger} className={editing ? undefined : c.trigger} role={editing ? undefined : "button"} tabIndex={editing ? undefined : 0}
       aria-label={editing ? undefined : "Open Diya's calendar"} aria-haspopup={editing ? undefined : "dialog"}
-      onMouseEnter={showHint} onMouseLeave={() => setHint(null)} onFocus={showHint} onBlur={() => setHint(null)} onClick={onClick} onKeyDown={onKeyDown}>
+      onMouseEnter={showHint} onMouseLeave={() => setHint(null)} onBlur={() => setHint(null)} onClick={onClick} onKeyDown={onKeyDown}>
       <DeskCalendar {...props} />
     </g>
     {hint && createPortal(<span className={s.clawdHello} style={{ left: hint.x, top: hint.y }} aria-hidden="true">click me</span>, hint.host)}

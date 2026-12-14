@@ -1,5 +1,5 @@
 // Diya's 4-key clicker keychain: clear acrylic keycaps on blue switches, with its silver chain and
-// ring lying on the desk. The body is a cut-out photo (public/concepts/desk/key-clicker.webp); the ring
+// ring lying on the desk. The body is a cut-out photo (public/concepts/desk/thumbs/key-clicker.webp); the ring
 // in that photo dangles, so it is clipped off and redrawn lying flat. Base-left corner at (0, 0); the
 // body is ~8 cm long, scaled against the Sprite can (~12 cm ≈ 70 units at the can's 0.9 scale).
 //
@@ -10,7 +10,7 @@
 // the photo so each one can move on its own. Outside edit mode only; the sound needs no prompt because
 // it follows a click.
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useDeskLayout } from "./editable";
 import styles from "./key-clicker.module.css";
 
@@ -74,6 +74,7 @@ export default function KeyClicker({ x, y, scale = 1 }: Placement) {
   const [pressed, setPressed] = useState<number[]>([]);
   // Which key each pointer (mouse button or finger) is holding down.
   const held = useRef(new Map<number, number>());
+  const nextKey = useRef(0);
   const click = useClickSound();
   const sync = () => setPressed(Array.from(new Set(held.current.values())));
 
@@ -85,13 +86,35 @@ export default function KeyClicker({ x, y, scale = 1 }: Placement) {
     click("down");
   };
   // Pointer up, cancel and lost capture can all arrive for one press; only the first releases it.
-  const release = (event: PointerEvent<SVGPolygonElement>) => {
-    if (!held.current.delete(event.pointerId)) return;
+  const releaseKey = (pointer: number) => {
+    if (!held.current.delete(pointer)) return;
     sync();
     click("up");
   };
+  const release = (event: PointerEvent<SVGPolygonElement>) => releaseKey(event.pointerId);
 
-  return <g transform={`translate(${x} ${y}) scale(${scale})`}>
+  // One Tab stop for the keychain. Successive presses cycle through its four switches.
+  const keyboard = editing ? {} : {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": "Press a key on the clicker keychain",
+    "data-hint": "Press a key",
+    onKeyDown(event: KeyboardEvent<SVGGElement>) {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (event.repeat || held.current.has(-1)) return;
+      held.current.set(-1, nextKey.current);
+      nextKey.current = (nextKey.current + 1) % KEYS.length;
+      sync();
+      click("down");
+    },
+    onKeyUp(event: KeyboardEvent<SVGGElement>) {
+      if (event.key === "Enter" || event.key === " ") releaseKey(-1);
+    },
+    onBlur: () => releaseKey(-1),
+  };
+
+  return <g transform={`translate(${x} ${y}) scale(${scale})`} {...keyboard}>
     <defs>
       <clipPath id="kc-body"><rect x="0" y={-BODY_BOTTOM} width={449 * PX} height={242 * PX} rx="2" /></clipPath>
       <mask id="kc-housing" maskUnits="userSpaceOnUse" x="-5" y="-40" width="70" height="50">
@@ -117,10 +140,10 @@ export default function KeyClicker({ x, y, scale = 1 }: Placement) {
     {KEYS.map((key, i) => <ellipse key={i} className={styles.spill} data-lit={pressed.includes(i) || undefined} cx={key.led[0] * PX} cy="0.8" rx="11" ry="2.4" fill="#8fdcff" />)}
     {/* the housings, with the caps cut away so each cap can move on its own */}
     <g clipPath="url(#kc-body)">
-      <image href="/concepts/desk/key-clicker.webp" x="0" y={-BODY_BOTTOM} width="55" height={347 * PX} mask="url(#kc-housing)" preserveAspectRatio="none" />
+      <image href="/concepts/desk/thumbs/key-clicker.webp" x="0" y={-BODY_BOTTOM} width="55" height={347 * PX} mask="url(#kc-housing)" preserveAspectRatio="none" />
     </g>
     {KEYS.map((key, i) => <g key={i} className={styles.cap} style={pressed.includes(i) ? { transform: `translateY(${TRAVEL}px)` } : undefined}>
-      <image href="/concepts/desk/key-clicker.webp" x="0" y={-BODY_BOTTOM} width="55" height={347 * PX} clipPath={`url(#kc-cap-${i})`} preserveAspectRatio="none" />
+      <image href="/concepts/desk/thumbs/key-clicker.webp" x="0" y={-BODY_BOTTOM} width="55" height={347 * PX} clipPath={`url(#kc-cap-${i})`} preserveAspectRatio="none" />
     </g>)}
     {/* the LED under each switch: a bright core inside the clear cap and a soft halo around it */}
     {KEYS.map((key, i) => {
@@ -140,8 +163,11 @@ export default function KeyClicker({ x, y, scale = 1 }: Placement) {
     <ellipse cx="61" cy="-0.9" rx="8.4" ry="2.3" fill="none" stroke="url(#kc-steel)" strokeWidth="1.6" />
     <path d="M53.4 -1.6 C 55 -2.4, 56.4 -2.2, 57.2 -1.4" stroke="#c9ced4" strokeWidth="1.4" fill="none" strokeLinecap="round" />
     <ellipse cx="61" cy="0.9" rx="9" ry="1.2" fill="#000" opacity="0.22" />
-    {/* invisible press areas, one per key; in edit mode clicks go to the editor instead */}
-    {!editing && KEYS.map((key, i) => <polygon key={i} className={styles.hit} points={poly(key.hit)}
+    {/* Leave room for a fingertip above and below the small switches. */}
+    {!editing && KEYS.map((key, i) => <polygon key={i} className={styles.hit}
+      points={poly(key.hit.map(([x, y]) => [
+        x === 0 ? -80 : x === 449 ? 529 : x, y === 0 ? -138 : y + 145,
+      ]))}
       onPointerDown={press(i)} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} />)}
   </g>;
 }

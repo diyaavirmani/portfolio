@@ -1,6 +1,6 @@
 "use client";
 
-// Diya's Sprite Zero Sugar: a cut-out photo of the real 300 ml can (public/concepts/desk/sprite-zero-can.webp)
+// Diya's Sprite Zero Sugar: a cut-out photo of the real 300 ml can (public/concepts/desk/thumbs/sprite-zero-can.webp)
 // standing on the desk, base centred on (0, 0), toned down and side-lit to sit in the lamplit room.
 //
 // Hovering or tapping it makes it pop: a quick squash-and-hop, a spray of bubbles from the top and a
@@ -9,7 +9,7 @@
 // after the visitor has clicked, tapped or pressed a key, so a hover before that pops silently; a tap
 // always plays. Nothing happens in edit mode, and reduced motion keeps the can still.
 
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { useDeskLayout } from "./editable";
 import styles from "./sprite-zero-can.module.css";
 
@@ -157,7 +157,18 @@ export default function SpriteZeroCan({ x, y, scale = 1 }: Placement) {
     return () => window.clearTimeout(timer);
   }, []);
 
+  const activate = () => {
+    const now = performance.now();
+    if (now - lastTap.current < 400) return;
+    lastTap.current = now;
+    if (now - lastHover.current > 300) pop(true);
+    playSound(true);
+  };
+
   const handlers = editing ? {} : {
+    role: "button",
+    tabIndex: 0,
+    "aria-label": "Pop the Sprite can",
     onPointerEnter: (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
       const now = performance.now();
@@ -166,13 +177,11 @@ export default function SpriteZeroCan({ x, y, scale = 1 }: Placement) {
       pop(true);
       playSound(false);
     },
-    // A click or tap counts as interaction, so it can always make the sound.
-    onPointerDown: () => {
-      const now = performance.now();
-      if (now - lastTap.current < 400) return;
-      lastTap.current = now;
-      if (now - lastHover.current > 300) pop(true);
-      playSound(true);
+    onPointerDown: activate,
+    onKeyDown: (event: KeyboardEvent<SVGGElement>) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      if (!event.repeat) activate();
     },
   };
 
@@ -198,7 +207,8 @@ export default function SpriteZeroCan({ x, y, scale = 1 }: Placement) {
 
     {/* Alternating between two identical animations restarts the hop without remounting the can. */}
     <g className={hop ? (hop % 2 ? styles.popA : styles.popB) : undefined} {...handlers} style={{ cursor: editing ? undefined : "pointer" }}>
-      <image href="/concepts/desk/sprite-zero-can.webp" x={-W / 2} y={-H} width={W} height={H} className={styles.can} />
+      {!editing && <rect x={-W / 2 - 10} y={-H} width={W + 20} height={H} fill="transparent" />}
+      <image href="/concepts/desk/thumbs/sprite-zero-can.webp" x={-W / 2} y={-H} width={W} height={H} className={styles.can} />
       <rect x={-W / 2} y={-H} width={W} height={H} fill="url(#szc-light)" clipPath="url(#szc-body)" pointerEvents="none" />
       {/* The fizz comes out of the top, so it rides along with the hop */}
       {fizz > 0 && <g key={`fizz-${fizz}`} className={styles.fizz} aria-hidden="true" pointerEvents="none">
