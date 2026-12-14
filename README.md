@@ -1,6 +1,6 @@
 # Diya Virmani’s desk
 
-An interactive portfolio set at my desk in New Delhi. Press any letter of my name in “Who’s Diya?” to meet me, or open About, Experience, Stack or Contact from the navigation. Click the speaker to pick a song or take a pen from the mug to leave a note in my private inbox.
+An interactive portfolio set at my desk in New Delhi. Open About, Experience, Stack or Contact from the navigation. Click the speaker to pick a song or take a pen from the mug to leave a note in my private inbox.
 
 On a phone, swipe across the desk. Press ⌘K or Ctrl+K to find a section or desk action by name. Tab moves across the links and interactive desk objects. Enter or Space activates an object. Inside a card, use the left and right arrows to change sections and Escape to return to the desk. Viewers who prefer reduced motion get a still scene.
 
@@ -49,7 +49,7 @@ Run `node --test tests/notion-inbox.test.mjs` with Node 22.18+ to check the Noti
 
 ## Scene assets
 
-The original-size sunset and rain artwork is under `artwork/`. The desk loads the sunset WebP and smaller copies of the desk objects and prints from `public/concepts/desk/thumbs/`. The [Pinterest reference](https://in.pinterest.com/pin/1093952565780532234/) inspired the hand lettering and curved arrows around the four keys spelling DIYA, drawn with inline SVG and CSS.
+The original-size sunset and rain artwork is under `artwork/`. The desk loads the sunset WebP and smaller copies of the desk objects and prints from `public/concepts/desk/thumbs/`. The handwritten greeting uses inline SVG strokes and CSS animation.
 
 Cards render on first visit and retain their scroll position between tabs. Lenis loads on demand for scrollable cards with a fine pointer. The desk panorama, touch input, keyboard navigation and reduced-motion mode use native scrolling.
 

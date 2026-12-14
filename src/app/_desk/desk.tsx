@@ -3,7 +3,7 @@
 import { memo, useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
 import dynamic from "next/dynamic";
 import { createPortal } from "react-dom";
-import { Github, Linkedin, Mail, Pencil, MoveHorizontal } from "lucide-react";
+import { Github, Linkedin, Mail, Sparkle, Pencil, MoveHorizontal } from "lucide-react";
 import { profile } from "./content";
 import { SonySpeaker } from "./desk-objects";
 import { ClickableCalendar } from "./calendar-planner";
@@ -16,7 +16,7 @@ import { SiteNav, type PanelId } from "./site-panels";
 import PlatformSign from "./platform-sign";
 import WallFrame from "./wall-frame";
 import KeyClicker from "./key-clicker";
-import WhoIsDiya from "./who-is-diya";
+import ChalkGreeting from "./chalk-greeting";
 import { OldLaptop } from "./old-laptop";
 import { PenCup } from "./pen-note";
 import LampBooks from "./lamp-books";
@@ -579,7 +579,7 @@ function DeskPage() {
   }, [editing, show]);
 
   return <DeskActions.Provider value={run}>
-    {/* Scripted focus can inherit :focus-visible when clicking an already tabbed key. */}
+    {/* Scripted focus can inherit :focus-visible when clicking a tabbed control. */}
     <div className={s.root + " " + ui.home} data-desk-root="" data-editing={editing || undefined}
       onPointerDownCapture={event => { event.currentTarget.dataset.deskPointer = ""; }}
       onKeyDownCapture={event => { delete event.currentTarget.dataset.deskPointer; }}>
@@ -594,14 +594,14 @@ function DeskPage() {
         {DeskEditor && canEdit && <button className={ui.edit} aria-label="Edit layout" aria-pressed={editing} onClick={() => { setSelected(null); setEditing(!editing); }}><Pencil /></button>}
       </SiteNav>
       {DeskEditor && editing && <DeskEditor svgRef={roomRef} />}
-      <DeskScene roomRef={roomRef} run={run} />
+      <DeskScene roomRef={roomRef} />
       {finder && trigger.current && <Finder run={run} close={() => setFinder(false)} source={trigger.current} />}
     </div>
   </DeskActions.Provider>;
 }
 
-const DeskScene = memo(function DeskScene({ roomRef, run }: { roomRef: RefObject<SVGSVGElement>; run: Trigger }) {
-  const { layout, editing } = useDeskLayout();
+const DeskScene = memo(function DeskScene({ roomRef }: { roomRef: RefObject<SVGSVGElement> }) {
+  const { layout } = useDeskLayout();
   const introGone = Boolean(layout.intro?.deleted || layout.intro?.hidden);
   const scene = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -611,14 +611,15 @@ const DeskScene = memo(function DeskScene({ roomRef, run }: { roomRef: RefObject
     <div className={ui.sky}>
       <EveningSky />
     </div>
-    <h1 className={s.srOnly} id="desk-name">{profile.name}</h1>
-    {!introGone && <div className={ui.intro} style={{
+    {introGone ? <h1 className={s.srOnly} id="desk-name">{profile.name}</h1> : <div className={ui.intro} style={{
       "--dx": ((layout.intro?.dx ?? 0) / frame.width) * 100 + "%",
       "--dy": ((layout.intro?.dy ?? 0) / frame.width) * 100 + "vw",
       "--scale": layout.intro?.scale ?? 1,
       "--rotation": (layout.intro?.rotate ?? 0) + "deg",
     } as CSSProperties}>
-      <WhoIsDiya disabled={editing} onOpen={source => run("about", source)} />
+      <ChalkGreeting />
+      <h1 id="desk-name">{profile.name}<span>.<Sparkle aria-hidden="true" /></span></h1>
+      <p className={ui.summary}>{profile.introduction}</p>
       <div className={ui.links} aria-label="Contact links">
         <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><Github /></a>
         <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><Linkedin /></a>
