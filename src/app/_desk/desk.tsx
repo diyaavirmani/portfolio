@@ -16,7 +16,6 @@ import { SiteNav, type PanelId } from "./site-panels";
 import PlatformSign from "./platform-sign";
 import WallFrame from "./wall-frame";
 import KeyClicker from "./key-clicker";
-import ChalkGreeting from "./chalk-greeting";
 import { OldLaptop } from "./old-laptop";
 import { PenCup } from "./pen-note";
 import LampBooks from "./lamp-books";
@@ -600,6 +599,13 @@ function DeskPage() {
   </DeskActions.Provider>;
 }
 
+// Splits the name into letters so each one can react to the pointer.
+function Letters({ text }: { text: string }) {
+  return <>{text.split("").map((c, i) => c === " "
+    ? <span key={i} className={ui.wordGap} />
+    : <span key={i} className={ui.letter}>{c}</span>)}</>;
+}
+
 const DeskScene = memo(function DeskScene({ roomRef }: { roomRef: RefObject<SVGSVGElement> }) {
   const { layout } = useDeskLayout();
   const introGone = Boolean(layout.intro?.deleted || layout.intro?.hidden);
@@ -617,8 +623,15 @@ const DeskScene = memo(function DeskScene({ roomRef }: { roomRef: RefObject<SVGS
       "--scale": layout.intro?.scale ?? 1,
       "--rotation": (layout.intro?.rotate ?? 0) + "deg",
     } as CSSProperties}>
-      <ChalkGreeting />
-      <h1 id="desk-name">{profile.name}<span>.<Sparkle aria-hidden="true" /></span></h1>
+      <h1 id="desk-name" className={ui.title}>
+        <span className={s.srOnly}>Hi, I am {profile.name}</span>
+        <span className={ui.titleArt} aria-hidden="true">
+          <span className={ui.hello}>Hi<span className={ui.comma}>,</span> I am</span>
+          <span className={ui.titleRow}>
+            <span className={ui.ink}><Letters text="Diya Virmani" /></span><Sparkle className={ui.spark} />
+          </span>
+        </span>
+      </h1>
       <p className={ui.summary}>{profile.introduction}</p>
       <div className={ui.links} aria-label="Contact links">
         <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><Github /></a>

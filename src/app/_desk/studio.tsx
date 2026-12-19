@@ -136,7 +136,7 @@ export function usePanorama(scene: RefObject<HTMLDivElement>, viewport: RefObjec
 
 // Small flecks of light drifting against the evening sky.
 export function EveningSky() {
-  preload("/concepts/desk/delhi-evening.webp", { as: "image", fetchPriority: "high" });
+  preload("/concepts/desk/delhi-evening.webp?v=2", { as: "image", fetchPriority: "high" });
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const el = canvas.current!;

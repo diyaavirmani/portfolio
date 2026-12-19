@@ -39,6 +39,8 @@ a {
   --desk-body: "DM Sans Variable", system-ui, sans-serif;
   --desk-hand: "Caveat Variable", cursive;
   --desk-pixel: "Pixelify Sans Variable", monospace;
+  --desk-poster: "Anton", "Oswald Variable", Impact, sans-serif;
+  --desk-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --diary-hand: var(--desk-hand);
   --diary-body: var(--desk-body);
   --diary-display: var(--desk-display);
