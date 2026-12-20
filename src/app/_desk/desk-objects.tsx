@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useDelhiDate } from "./use-delhi-time";
 import o from "./desk-objects.module.css";
 
 // Desk objects drawn in their own coordinates: (0, 0) is the point where the object's
@@ -45,28 +45,8 @@ export function SonySpeaker(props: Placement) {
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-type Today = { year: number; month: number; day: number };
-
-function newDelhiToday(): Today {
-  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
-  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
-  return { year: get("year"), month: get("month") - 1, day: get("day") };
-}
-
 export function DeskCalendar(props: Placement) {
-  // Rendered empty on the server and filled in once mounted, so a cached build never
-  // shows a stale month; it re-checks every minute and rolls over at midnight in New Delhi.
-  const [today, setToday] = useState<Today | null>(null);
-  useEffect(() => {
-    const tick = () => setToday((current) => {
-      const next = newDelhiToday();
-      return current && current.day === next.day && current.month === next.month && current.year === next.year ? current : next;
-    });
-    tick();
-    const timer = window.setInterval(tick, 60000);
-    return () => window.clearInterval(timer);
-  }, []);
-
+  const today = useDelhiDate();
   const firstWeekday = today ? new Date(Date.UTC(today.year, today.month, 1)).getUTCDay() : 0;
   const daysInMonth = today ? new Date(Date.UTC(today.year, today.month + 1, 0)).getUTCDate() : 0;
   const rows = Math.ceil((firstWeekday + daysInMonth) / 7);

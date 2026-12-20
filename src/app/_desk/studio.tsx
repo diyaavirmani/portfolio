@@ -152,7 +152,5 @@ export function EveningSky() {
       ctx.fill();
     }
   }, []);
-  return <div className={ui.art} aria-hidden="true">
-    <canvas ref={canvas} width={900} height={760} />
-  </div>;
+  return <canvas ref={canvas} width={900} height={760} aria-hidden="true" />;
 }

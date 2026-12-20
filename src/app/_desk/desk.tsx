@@ -12,6 +12,7 @@ import { SpeakerPlayer } from "./speaker-player";
 import { DeskActions, type Trigger } from "./desk-actions";
 import { DeskKeyHint, Finder, EveningSky, usePanorama } from "./studio";
 import ui from "./studio.module.css";
+import LakeWindow from "./lake-window";
 import { SiteNav, type PanelId } from "./site-panels";
 import PlatformSign from "./platform-sign";
 import WallFrame from "./wall-frame";
@@ -453,7 +454,7 @@ const Room = memo(function Room({ svgRef }: { svgRef: RefObject<SVGSVGElement> }
     {/* Diya's four-key clicker beside the speaker */}
     <Editable id="key-clicker"><KeyClicker x={700} y={800} /></Editable>
 
-    {/* Illustrated book spines at the far left of the desk */}
+    {/* Diya’s horizontal book stack at the far left of the desk */}
     <Editable id="lamp-books"><LampBooks x={920} y={800} /></Editable>
 
     {/* Diya's old Lenovo in a vertical stand at the back of the desk, its stickered lid to the room */}
@@ -614,9 +615,6 @@ const DeskScene = memo(function DeskScene({ roomRef }: { roomRef: RefObject<SVGS
   usePanorama(scene, viewport);
 
   return <main id="top" className={ui.room} aria-labelledby="desk-name">
-    <div className={ui.sky}>
-      <EveningSky />
-    </div>
     {introGone ? <h1 className={s.srOnly} id="desk-name">{profile.name}</h1> : <div className={ui.intro} style={{
       "--dx": ((layout.intro?.dx ?? 0) / frame.width) * 100 + "%",
       "--dy": ((layout.intro?.dy ?? 0) / frame.width) * 100 + "vw",
@@ -640,6 +638,12 @@ const DeskScene = memo(function DeskScene({ roomRef }: { roomRef: RefObject<SVGS
       </div>
     </div>}
     <div ref={viewport} className={ui.viewport}>
+      <div className={ui.sky}>
+        <div className={ui.art}>
+          <EveningSky />
+          <LakeWindow />
+        </div>
+      </div>
       <div ref={scene} className={ui.scene}>
         <div className={s.deskTop} data-desk-top="" aria-hidden="true" />
         <div className={ui.stage}>

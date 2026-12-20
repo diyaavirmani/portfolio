@@ -1,0 +1,77 @@
+/* Match the timber frame in the original 1672 x 941 room. */
+.window {
+  position:absolute;
+  left:calc(1112 / 1672 * 100%);
+  top:calc(65 / 941 * 100%);
+  width:calc(468 / 1672 * 100%);
+  height:calc(668 / 941 * 100%);
+  overflow:hidden;
+  background:#20334a;
+  /* Reveal the painted horizontal rail between the two rows of panes. */
+  clip-path:polygon(0 0,100% 0,100% 22.85%,0 22.85%,0 25.1%,100% 25.1%,100% 100%,0 100%);
+}
+/* Keep the same crop for each exposure, including on tall mobile screens.
+   The far bank at 65% of the source lands at 78.25% of the glass. */
+.landscape {
+  position:absolute;
+  top:-22.5%;
+  left:38%;
+  translate:-38% 0;
+  height:155%;
+  aspect-ratio:720 / 1279;
+  min-width:100%;
+  pointer-events:none;
+  background:url(/concepts/desk/lake-dusk.webp) center / 100% 100% no-repeat;
+}
+.glass, .day, .night, .tint, .window::after {
+  display:block;
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+}
+.day, .night {
+  background-size:100% 100%;
+}
+.day {background-image:url(/concepts/desk/lake-day.webp);}
+.night {background-image:url(/concepts/desk/lake-night.webp);}
+.day, .night, .tint {transition:opacity .65s ease-in-out;}
+.sunset {background:radial-gradient(ellipse 94% 58% at 90% 63%, #ff99424d, #f8913714 56%, transparent);}
+.sunrise {background:linear-gradient(160deg,#5b87ef38 0%,#f8b3cc3b 48%,transparent 80%);}
+.midnight {background:#00081852;}
+/* Follow the left headland down to its rocks and leave the tree line still. */
+.water {
+  position:absolute;
+  left:0;
+  width:100%;
+  top:65%;
+  height:14.1%;
+  background:none;
+  padding:0;
+  border:none;
+  pointer-events:auto;
+  cursor:pointer;
+  clip-path:polygon(0 43%, 10% 36%, 41% 28%, 40% 4%, 74% 0, 100% 3%, 100% 100%,0 100%);
+}
+.water canvas {display:block;width:100%;height:100%;}
+.water:focus-visible {outline:none;}
+.water:focus-visible::after {
+  content:"";
+  position:absolute;
+  inset:36% 36% 21% 44%;
+  border:2px solid #ffe4bb;
+  border-radius:50%;
+}
+.glass, .tint {pointer-events:none;}
+@media (prefers-reduced-motion:reduce) {
+  .water {display:none;}
+}
+.window::after {
+  content:"";
+  pointer-events:none;
+  background:
+    linear-gradient(119deg,#ebeaff08 15%,#f1f5fb12 35%,transparent 52%),
+    linear-gradient(90deg,transparent 43%,#140f2240 47%,#140f2233 49.5%,transparent 53%),
+    linear-gradient(transparent 20%,#17112a2b 23%,#17112a3d 25%,transparent 29%);
+  box-shadow:inset 0 0 16px 3px #0c0e2185, inset 0 0 2px 1px #f4ddbe61;
+}

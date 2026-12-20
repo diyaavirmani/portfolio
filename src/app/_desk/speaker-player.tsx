@@ -4,11 +4,11 @@
 // screen with her picks; choosing one loads that track in Spotify's player (a 30-second preview, or the
 // full song for visitors signed in to Spotify) and starts it. Closing the player folds it into a small
 // "now playing" pill so the song keeps going while the visitor explores; the pill has pause/play, a
-// way back to the list, and a stop button. Nothing loads from Spotify until a song is chosen. A
-// handwritten note on the desk points to the speaker.
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+// way back to the list, and a stop button. Nothing loads from Spotify until a song is chosen.
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useDeskLayout } from "./editable";
+import desk from "./desk.module.css";
 import styles from "./speaker-player.module.css";
 
 type Song = { title: string; artist: string; spotify: string };
@@ -63,11 +63,12 @@ const PauseIcon = () => <svg viewBox="0 0 24 24" width="18" height="18" aria-hid
 const OpenIcon = () => <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 14.5 12 8.5l6 6" stroke="currentColor" strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 // Wraps the speaker drawing (`children`, placed at x/y/scale like the other desk objects): makes it a
-// button, adds its status light and the "keep listening" note below it on the desk.
+// button, adds its status light and a hover prompt like the calendar’s.
 export function SpeakerPlayer({ x, y, scale, children }: { x: number; y: number; scale: number; children: ReactNode }) {
   const { editing } = useDeskLayout();
   const button = useRef<SVGGElement>(null);
   const [host, setHost] = useState<Element | null>(null);
+  const [hint, setHint] = useState<{ x: number; y: number } | null>(null);
   const [open, setOpen] = useState(false);
   const [listOpen, setListOpen] = useState(true);
   const [playing, setPlaying] = useState<Song | null>(null);
@@ -155,8 +156,26 @@ export function SpeakerPlayer({ x, y, scale, children }: { x: number; y: number;
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  useEffect(() => {
+    if (!hint) return;
+    const hide = () => setHint(null);
+    window.addEventListener("scroll", hide, true);
+    window.addEventListener("resize", hide);
+    return () => {
+      window.removeEventListener("scroll", hide, true);
+      window.removeEventListener("resize", hide);
+    };
+  }, [hint]);
+
+  const showHint = (event: PointerEvent<SVGGElement>) => {
+    if (open || editing || event.pointerType === "touch" || event.currentTarget.matches(":focus-visible")) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    setHint({ x: box.left + box.width / 2, y: box.top });
+  };
+
   const toggle = () => {
     if (editing) return;
+    setHint(null);
     if (open) { close(); return; }
     setListOpen(!playing);
     setOpen(true);
@@ -170,6 +189,7 @@ export function SpeakerPlayer({ x, y, scale, children }: { x: number; y: number;
   };
 
   const sounding = Boolean(playing) && !paused;
+  const prompt = playing ? "Open player" : "Pick a song";
 
   return <>
     <g
@@ -179,7 +199,10 @@ export function SpeakerPlayer({ x, y, scale, children }: { x: number; y: number;
       tabIndex={editing ? undefined : 0}
       aria-label={editing ? undefined : playing ? `Speaker, ${paused ? "paused on" : "playing"} ${playing.title}. Open the player` : "Speaker. Choose a song to play"}
       aria-expanded={editing ? undefined : open}
-      data-hint={open ? "Close the player" : "Pick a song"}
+      data-hint={open ? "Close the player" : prompt}
+      onPointerEnter={showHint}
+      onPointerLeave={() => setHint(null)}
+      onBlur={() => setHint(null)}
       onClick={toggle}
       onKeyDown={editing ? undefined : onSpeakerKey}
     >
@@ -190,15 +213,10 @@ export function SpeakerPlayer({ x, y, scale, children }: { x: number; y: number;
       </g>
     </g>
 
-    {/* The handwritten note on the desk's front edge, pointing up at the speaker. It reads leftwards
-        from the arrow so it stays on screen when the speaker sits near the right edge. */}
-    <g className={styles.hint} transform={`translate(${x + 29} ${y})`} aria-hidden="true">
-      <g className={styles.lettering}>
-        <path className={styles.hintArrow} transform="scale(.82 .43)" pathLength={1} d="M-36 62 C -58 54, -60 34, -42 28 C -28 24, -24 38, -36 40 C -50 42, -40 18, -12 10" />
-        <path className={styles.hintArrowHead} transform="scale(.82 .43)" pathLength={1} d="M-24 6 L-11 9.5 L-17 21" />
-        <text className={styles.hintText} x="-49" y="32" textAnchor="end">pick a song</text>
-      </g>
-    </g>
+    {host && hint && !open && !editing && createPortal(
+      <span className={desk.clawdHello} style={{ left: hint.x, top: hint.y }} aria-hidden="true">{prompt}</span>,
+      host,
+    )}
 
     {host && (open || playing) && createPortal(
       <section className={styles.player} aria-label={open ? "Songs on the speaker" : "Now playing"} data-compact={(open && !listOpen) || undefined} data-mini={!open || undefined}>

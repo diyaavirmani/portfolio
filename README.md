@@ -56,3 +56,5 @@ Cards render on first visit and retain their scroll position between tabs. Lenis
 ## Third-party images and media
 
 Some pictures in `public/concepts/desk/` come from elsewhere: the Pinterest prints (Messi, Dear Zindagi, Snoopy, Taylor Swift, the gym card, the Octocat), the All Too Well poster, the album and book covers, the macOS wallpaper, the Sprite can photo and the key clicker photo. Check you have the right to use each one before publishing. Songs play through Spotify's official embeds and are not hosted here.
+
+The [book artwork credits](docs/desk-books.md) list the editions used for the illustrated spines.

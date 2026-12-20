@@ -19,7 +19,7 @@ type Pt = [number, number];
 
 const PX = 55 / 520; // photo pixels → room units
 const BODY_BOTTOM = 230 * PX;
-const TRAVEL = 2; // how far a cap sinks, in room units
+const TRAVEL = 3; // how far a cap sinks, in room units
 const at = ([px, py]: Pt): Pt => [px * PX, -BODY_BOTTOM + py * PX];
 const pt = (p: Pt) => at(p).map((n) => n.toFixed(2)).join(",");
 const poly = (points: Pt[]) => points.map(pt).join(" ");
@@ -35,25 +35,39 @@ const KEYS: { cap: Pt[]; hit: Pt[]; led: Pt }[] = [
 
 const CLIPS = { down: "/concepts/desk/sounds/key-down.wav", up: "/concepts/desk/sounds/key-up.wav" };
 type Clip = keyof typeof CLIPS;
+type Press = { key: number; downAt: number };
+const CLICK_GAP = 0.085; // seconds between the two transients, even on a cold load
 type Sound = { ctx: AudioContext; buffers: Promise<Record<Clip, AudioBuffer>> };
 
 // Each click is a fresh source, so a burst of presses plays every click. A slight random change in
 // pitch and level keeps repeated presses from sounding identical.
 function useClickSound() {
   const sound = useRef<Sound | null>(null);
-  useEffect(() => () => void sound.current?.ctx.close().catch(() => undefined), []);
-  return (clip: Clip) => {
+  useEffect(() => () => {
+    void sound.current?.ctx.close().catch(() => undefined);
+    sound.current = null;
+  }, []);
+  return (clip: Clip, press: Press) => {
     try {
       if (!sound.current) {
         const AudioCtor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!AudioCtor) return;
-        const ctx = new AudioCtor();
-        const load = (url: string) => fetch(url).then((response) => response.arrayBuffer()).then((data) => ctx.decodeAudioData(data));
+        const ctx = new AudioCtor({ latencyHint: "interactive" });
+        const load = async (url: string) => {
+          const response = await fetch(url);
+          if (!response.ok) throw new Error("Could not load " + url);
+          return ctx.decodeAudioData(await response.arrayBuffer());
+        };
         const buffers = Promise.all([load(CLIPS.down), load(CLIPS.up)]).then(([down, up]) => ({ down, up }));
         sound.current = { ctx, buffers };
+        // A failed download should only affect this attempt.
+        void buffers.catch(() => {
+          if (sound.current?.ctx === ctx) sound.current = null;
+          void ctx.close().catch(() => undefined);
+        });
       }
       const { ctx, buffers } = sound.current;
-      if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
+      if (ctx.state !== "running") void ctx.resume().catch(() => undefined);
       void buffers.then((loaded) => {
         const source = ctx.createBufferSource();
         source.buffer = loaded[clip];
@@ -61,7 +75,11 @@ function useClickSound() {
         const gain = ctx.createGain();
         gain.gain.value = 0.85 + Math.random() * 0.15;
         source.connect(gain).connect(ctx.destination);
-        source.start();
+        // Both callbacks can run together after decoding. Schedule the release
+        // against its own downstroke so the two clicks stay distinct.
+        const now = ctx.currentTime;
+        if (clip === "down") press.downAt = now;
+        source.start(clip === "down" ? now : Math.max(now, press.downAt + CLICK_GAP));
       }).catch(() => undefined);
     } catch {
       // No sound is fine; the key still presses and lights up.
@@ -71,27 +89,52 @@ function useClickSound() {
 
 export default function KeyClicker({ x, y, scale = 1 }: Placement) {
   const { editing } = useDeskLayout();
-  const [pressed, setPressed] = useState<number[]>([]);
-  // Which key each pointer (mouse button or finger) is holding down.
-  const held = useRef(new Map<number, number>());
+  const [lit, setLit] = useState<Press[]>([]);
+  const pressed = new Set(lit.map(press => press.key));
+  const held = useRef(new Map<number, Press>());
+  const timers = useRef(new Set<number>());
   const nextKey = useRef(0);
   const click = useClickSound();
-  const sync = () => setPressed(Array.from(new Set(held.current.values())));
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(id => window.clearTimeout(id));
+  }, []);
+
+  function pressKey(pointer: number, key: number) {
+    if (held.current.has(pointer)) return;
+    const press = { key, downAt: 0 };
+    held.current.set(pointer, press);
+    setLit(current => [...current, press]);
+    click("down", press);
+  }
+
+  // Release the pointer immediately. Keep its visual feedback for a few
+  // frames so a short tap doesn't disappear between browser paints.
+  function releaseKey(pointer: number) {
+    const press = held.current.get(pointer);
+    if (!press) return;
+    held.current.delete(pointer);
+    click("up", press);
+    const timer = window.setTimeout(() => {
+      timers.current.delete(timer);
+      setLit(current => current.filter(other => other !== press));
+    }, 90);
+    timers.current.add(timer);
+  }
 
   const press = (key: number) => (event: PointerEvent<SVGPolygonElement>) => {
-    if (event.button !== 0 || held.current.has(event.pointerId)) return;
+    if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    held.current.set(event.pointerId, key);
-    sync();
-    click("down");
-  };
-  // Pointer up, cancel and lost capture can all arrive for one press; only the first releases it.
-  const releaseKey = (pointer: number) => {
-    if (!held.current.delete(pointer)) return;
-    sync();
-    click("up");
+    pressKey(event.pointerId, key);
   };
   const release = (event: PointerEvent<SVGPolygonElement>) => releaseKey(event.pointerId);
+
+  function pressNext() {
+    if (held.current.has(-1)) return;
+    pressKey(-1, nextKey.current);
+    nextKey.current = (nextKey.current + 1) % KEYS.length;
+  }
 
   // One Tab stop for the keychain. Successive presses cycle through its four switches.
   const keyboard = editing ? {} : {
@@ -102,11 +145,13 @@ export default function KeyClicker({ x, y, scale = 1 }: Placement) {
     onKeyDown(event: KeyboardEvent<SVGGElement>) {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
-      if (event.repeat || held.current.has(-1)) return;
-      held.current.set(-1, nextKey.current);
-      nextKey.current = (nextKey.current + 1) % KEYS.length;
-      sync();
-      click("down");
+      if (!event.repeat) pressNext();
+    },
+    // Assistive technologies can activate buttons with a click alone.
+    onClick(event: React.MouseEvent<SVGGElement>) {
+      if (event.detail !== 0 || held.current.has(-1)) return;
+      pressNext();
+      releaseKey(-1);
     },
     onKeyUp(event: KeyboardEvent<SVGGElement>) {
       if (event.key === "Enter" || event.key === " ") releaseKey(-1);
@@ -137,18 +182,18 @@ export default function KeyClicker({ x, y, scale = 1 }: Placement) {
     <ellipse cx="25" cy="0.6" rx="29" ry="2.4" fill="#000" opacity="0.32" />
     <ellipse cx="25" cy="0.2" rx="22" ry="1.2" fill="#000" opacity="0.25" />
     {/* light from the lit key spilling onto the desk */}
-    {KEYS.map((key, i) => <ellipse key={i} className={styles.spill} data-lit={pressed.includes(i) || undefined} cx={key.led[0] * PX} cy="0.8" rx="11" ry="2.4" fill="#8fdcff" />)}
+    {KEYS.map((key, i) => <ellipse key={i} className={styles.spill} data-lit={pressed.has(i) || undefined} cx={key.led[0] * PX} cy="0.8" rx="11" ry="2.4" fill="#8fdcff" />)}
     {/* the housings, with the caps cut away so each cap can move on its own */}
     <g clipPath="url(#kc-body)">
       <image href="/concepts/desk/thumbs/key-clicker.webp" x="0" y={-BODY_BOTTOM} width="55" height={347 * PX} mask="url(#kc-housing)" preserveAspectRatio="none" />
     </g>
-    {KEYS.map((key, i) => <g key={i} className={styles.cap} style={pressed.includes(i) ? { transform: `translateY(${TRAVEL}px)` } : undefined}>
+    {KEYS.map((key, i) => <g key={i} className={styles.cap} style={pressed.has(i) ? { transform: `translateY(${TRAVEL}px)` } : undefined}>
       <image href="/concepts/desk/thumbs/key-clicker.webp" x="0" y={-BODY_BOTTOM} width="55" height={347 * PX} clipPath={`url(#kc-cap-${i})`} preserveAspectRatio="none" />
     </g>)}
     {/* the LED under each switch: a bright core inside the clear cap and a soft halo around it */}
     {KEYS.map((key, i) => {
       const [lx, ly] = at(key.led);
-      return <g key={i} className={styles.led} data-lit={pressed.includes(i) || undefined} style={pressed.includes(i) ? { transform: `translateY(${TRAVEL}px)` } : undefined}>
+      return <g key={i} className={styles.led} data-lit={pressed.has(i) || undefined} style={pressed.has(i) ? { transform: `translateY(${TRAVEL}px)` } : undefined}>
         <circle cx={lx} cy={ly} r="14" fill="url(#kc-led)" opacity="0.75" />
         <circle cx={lx} cy={ly + 0.6} r="5.4" fill="url(#kc-led)" />
       </g>;
@@ -163,10 +208,10 @@ export default function KeyClicker({ x, y, scale = 1 }: Placement) {
     <ellipse cx="61" cy="-0.9" rx="8.4" ry="2.3" fill="none" stroke="url(#kc-steel)" strokeWidth="1.6" />
     <path d="M53.4 -1.6 C 55 -2.4, 56.4 -2.2, 57.2 -1.4" stroke="#c9ced4" strokeWidth="1.4" fill="none" strokeLinecap="round" />
     <ellipse cx="61" cy="0.9" rx="9" ry="1.2" fill="#000" opacity="0.22" />
-    {/* Leave room for a fingertip above and below the small switches. */}
+    {/* Pad the small switches for fingertips. The chain and ring press the nearest key. */}
     {!editing && KEYS.map((key, i) => <polygon key={i} className={styles.hit}
       points={poly(key.hit.map(([x, y]) => [
-        x === 0 ? -80 : x === 449 ? 529 : x, y === 0 ? -138 : y + 145,
+        x === 0 ? -80 : x === 449 ? 700 : x, y === 0 ? -138 : y + 145,
       ]))}
       onPointerDown={press(i)} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} />)}
   </g>;

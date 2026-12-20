@@ -22,7 +22,7 @@
 
 .led[data-lit] {
   opacity: 1;
-  transition-duration: 0.03s;
+  transition-duration: 0s;
 }
 
 .spill {
@@ -34,5 +34,5 @@
 
 .spill[data-lit] {
   opacity: 0.5;
-  transition-duration: 0.03s;
+  transition-duration: 0s;
 }

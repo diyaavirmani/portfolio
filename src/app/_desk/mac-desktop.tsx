@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { clockText } from "./delhi-time";
+import { useDelhiTime } from "./use-delhi-time";
 import s from "./mac-desktop.module.css";
 
-// Diya’s Tahoe desktop, illustrated using generic files. Only the date, time,
-// appearance and battery indicator update locally for the visitor.
+// Local appearance and battery, with the same Delhi clock as the rest of the room.
+const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const SCREEN = { x: 186, y: 582, w: 288, h: 180 };
 // Menus stop at the camera notch, and the clock gets this much room before the status icons move left.
 const MENU_END = 311;
@@ -15,22 +18,13 @@ const app = { name: "Finder", menus: ["File", "Edit", "View", "Go", "Window", "H
 type Battery = { level: number; charging: boolean };
 type BatteryManager = Battery & EventTarget;
 
-type Visitor = { clock: string; today: Date | null; dark: boolean; battery: Battery | null };
+type Visitor = { dark: boolean; battery: Battery | null };
 
 function useVisitor(): Visitor {
   // Generic on the server; filled in once mounted so the markup matches during hydration.
-  const [visitor, setVisitor] = useState<Visitor>({ clock: "", today: null, dark: false, battery: null });
+  const [visitor, setVisitor] = useState<Visitor>({ dark: false, battery: null });
   useEffect(() => {
     const update = (patch: Partial<Visitor>) => setVisitor((current) => ({ ...current, ...patch }));
-
-    // The visitor's own time zone and locale, formatted the way the macOS menu bar shows them.
-    const format = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-    const tick = () => {
-      const now = new Date();
-      update({ today: now, clock: format.format(now).replace(/,/g, "").replace(/\b(am|pm)\b/i, (part) => part.toUpperCase()) });
-    };
-    tick();
-    const timer = window.setInterval(tick, 15000);
 
     const scheme = window.matchMedia("(prefers-color-scheme: dark)");
     const onScheme = () => update({ dark: scheme.matches });
@@ -49,7 +43,6 @@ function useVisitor(): Visitor {
     }).catch(() => {});
 
     return () => {
-      window.clearInterval(timer);
       scheme.removeEventListener("change", onScheme);
       battery?.removeEventListener("levelchange", onBattery);
       battery?.removeEventListener("chargingchange", onBattery);
@@ -251,9 +244,11 @@ const DOCK = [...PINNED, "terminal", "preview", "flow"];
 const RUNNING = new Set(["finder", "chrome", "terminal", "flow"]);
 
 export default function MacDesktop({ logo }: { logo: string }) {
-  const { clock, today, dark, battery } = useVisitor();
-  const month = today ? today.toLocaleDateString(undefined, { month: "short" }).toUpperCase() : "";
-  const day = today ? String(today.getDate()) : "";
+  const { dark, battery } = useVisitor();
+  const today = useDelhiTime();
+  const month = today ? months[today.month].toUpperCase() : "";
+  const day = today ? String(today.day) : "";
+  const clock = today ? `${weekdays[today.weekday]} ${day} ${months[today.month]} ${clockText(today.minutes)}` : "";
   const { x, y, w } = SCREEN;
   const menuRef = useRef<SVGTextElement>(null);
   const clockRef = useRef<SVGTextElement>(null);
@@ -261,7 +256,7 @@ export default function MacDesktop({ logo }: { logo: string }) {
   const [iconShift, setIconShift] = useState(0);
 
   // As on a real MacBook, a menu that would run under the notch is left out entirely, and a longer
-  // clock (e.g. "Sun Oct 18 11:02 AM") pushes the status icons left.
+  // clock (e.g. "Sun 18 Oct 11:02") pushes the status icons left.
   useEffect(() => {
     const spans = menuRef.current?.querySelectorAll("tspan");
     if (spans) {

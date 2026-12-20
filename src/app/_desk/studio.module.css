@@ -21,7 +21,7 @@
 /* The original desk used 10% of the room beneath a 64px header. */
 .room { --desk-h:clamp(72px, calc(10svh - 6.4px), 96px); position:relative; height:max(100svh,600px); overflow:hidden; }
 @media(max-width:900px) { .room { --desk-h:44px; } }
-.sky, .art, .art canvas, .viewport, .scene {
+.sky, .art, .art > canvas, .viewport, .scene {
   position:absolute; inset:0; width:100%; height:100%;
 }
 /* Crop the baked-in table at the wall seam. */
@@ -33,7 +33,24 @@
     linear-gradient(96deg, #10182d 0%, #15203b 17%, transparent 35%),
     url(/concepts/desk/delhi-evening.webp?v=2) center top/100% 100% no-repeat;
 }
-.art canvas {
+.art::before, .art::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:url(/concepts/desk/delhi-evening.webp?v=2) center top/100% 100% no-repeat;
+}
+/* Continue the original left jamb and wall across the opposite side of the
+   window. The glass spans x=1112..1580 in the 1672px illustration. */
+.art::before {
+  transform-origin:calc(1346 / 1672 * 100%) center;
+  transform:scaleX(-1);
+  clip-path:inset(0 30% 0 60%);
+}
+.art::after {
+  mask:url(/concepts/desk/window-frame.svg?v=2) center / 100% 100% no-repeat;
+}
+.art > canvas {
   left:5%; top:8%; width:56%; height:68%;
   animation:drift 15s ease-in-out infinite alternate;
 }
@@ -41,26 +58,25 @@
   from {transform:translate(-1%, 6%);opacity:.55;}
   to {transform:translate(1%, -6%);opacity:1;}
 }
-.scene { container-type:size; }
+/* The desk sits in front of the glass. Leave the gaps between objects
+   transparent to pointer events so the river can be tapped through them. */
+.scene {container-type:size;pointer-events:none;}
+.stage [data-edit-id], .home[data-editing] .scene {pointer-events:auto;}
 .stage {
   position:absolute; width:100%; bottom:var(--desk-h); aspect-ratio:2046/800;
   /* Older browsers without typed division can still size the 2046-unit scene. */
   --aspect:tan(atan2(100cqh, 100cqw));
   --visible:tan(atan2(100vw, 100cqw));
-  --plank:tan(atan2(var(--desk-h) - 8px, 100cqw));
   --scene-height:calc(2046px * var(--aspect));
   --rack-x:0px;
   --rack-y:calc(639px - max(.50 * var(--scene-height), .279 * 2046px));
   --label-y:calc(560px - .503 * var(--scene-height));
-  --lettering-scale:clamp(.25, (2046 * var(--plank) - 7) / 74, 1);
 }
-/* WebKit can return negative ratios for atan2 with container units, flipping
-   the speaker hint over the plant. Use direct length division where available. */
+/* Use direct length division where available to avoid negative ratios in WebKit. */
 @supports (width: calc(1px * (1px / 1px))) {
   .stage {
     --aspect:calc(100cqh / 100cqw);
     --visible:calc(100vw / 100cqw);
-    --plank:calc((var(--desk-h) - 8px) / 100cqw);
   }
 }
 .stage [data-edit-id="pegboard"], .stage [data-edit-id="polaroid-series"] { translate:var(--rack-x) var(--rack-y); }
@@ -190,7 +206,7 @@
   .summary {max-width:none; letter-spacing:-.02em; font-size:min(calc(var(--note) * 1.4), 88vw / 27.2);}
   .links {margin-top:12px;}
   .viewport {top:auto;bottom:0;height:var(--lower);}
-  .sky {top:auto;height:calc(var(--lower) - var(--desk-h));}
+  .sky {position:sticky;top:0;left:0;height:calc(var(--lower) - var(--desk-h));}
   .sky {mask-image:linear-gradient(transparent,#000 16%);}
   .art { width:136%; left:auto; right:0; }
   .viewport {overflow-x:auto; overflow-y:hidden; scrollbar-width:none; overscroll-behavior-x:contain;}
@@ -204,7 +220,6 @@
   }
   .swipe {display:flex; left:auto; right:var(--gutter); pointer-events:none; font-size:13px; gap:6px; }
   .swipe { bottom:0; height:calc(var(--desk-h) - 12px); padding:0; }
-  .stage [data-edit-id="speaker"] > g > g[aria-hidden] {display:none;}
 }
 @media(prefers-reduced-motion:reduce){
   .home *, .home *::before, .home *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
@@ -261,7 +276,7 @@
 /* At narrow landscape widths keep the whole scene reachable in one place. */
 @media(min-width:700px) and (max-width:900px) and (min-aspect-ratio:1.2) {
   .room {height:max(100svh,434px);}
-  .intro {top:33%;left:var(--gutter);}
+  .intro {top:37%;left:var(--gutter);}
   .intro {--big:5.6vw; --note:clamp(9px,1.25vw,11px);}
   .title {margin-bottom:6px;}
   .links {margin-top:3px;}
@@ -273,3 +288,7 @@
   .stage [data-edit-id="intro"] {translate:0 var(--label-y);}
 }
 .home[data-editing] .intro, .home[data-editing] .intro * {pointer-events:none;}
+
+@media (min-width:700px) and (max-width:1060px) and (min-aspect-ratio:1.2) {
+  .summary {max-width:38vw;}
+}

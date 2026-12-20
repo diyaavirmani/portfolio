@@ -1,36 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { clockText } from "./delhi-time";
+import { useDelhiTime } from "./use-delhi-time";
 
 // A white tabletop digital clock after Diya's Pinterest reference: rounded white plastic body with a
 // wireless-charging pad on top, a black LCD with ice-blue segment digits, and month/date and day on
 // the right. It stands on a small floating wooden ledge on the wall. Shows New Delhi time; the server
 // render (and the first paint) shows dashes until the real time is known. (0, 0) is the body's centre.
 
-type Now = { h: string; m: string; month: string; date: string; day: string; pm: boolean };
-
-const ZONE = "Asia/Kolkata";
-
-function readNow(): Now {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: ZONE, hour: "numeric", minute: "2-digit", month: "numeric", day: "numeric", weekday: "short", hour12: true }).formatToParts(new Date());
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return { h: get("hour"), m: get("minute"), month: get("month"), date: get("day"), day: get("weekday").toUpperCase(), pm: get("dayPeriod").toUpperCase() === "PM" };
-}
-
-function useDelhiNow() {
-  const [now, setNow] = useState<Now | null>(null);
-  useEffect(() => {
-    const tick = () => setNow(readNow());
-    tick();
-    // Re-read just after each minute turns over, so the display changes when a real clock would.
-    let timer = window.setTimeout(function next() {
-      tick();
-      timer = window.setTimeout(next, 60_000 - (Date.now() % 60_000) + 50);
-    }, 60_000 - (Date.now() % 60_000) + 50);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return now;
-}
+type Now = ReturnType<typeof useDelhiTime>;
+const weekdays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
 /* ---------- Segment displays ---------- */
 
@@ -104,12 +83,11 @@ function Letter({ ch, x, y, w, h, t, ghost = true }: Seg) {
 }
 
 // `glow` draws only the lit segments, for the soft bloom layer under the crisp readout.
-function Readout({ now, glow = false }: { now: Now | null; glow?: boolean }) {
-  const hour = now ? now.h.padStart(2, " ") : "--";
-  const minute = now ? now.m : "--";
-  const month = now ? now.month.padStart(2, " ") : "--";
-  const date = now ? now.date.padStart(2, " ") : "--";
-  const day = now ? now.day.slice(0, 3) : "   ";
+function Readout({ now, glow = false }: { now: Now; glow?: boolean }) {
+  const [hour, minute] = now ? clockText(now.minutes).split(":") : ["--", "--"];
+  const month = now ? String(now.month + 1).padStart(2, " ") : "--";
+  const date = now ? String(now.day).padStart(2, " ") : "--";
+  const day = now ? weekdays[now.weekday] : "   ";
   const ghost = !glow;
   const big = { y: -17, w: 17, h: 34, t: 3.4, ghost };
   const small = { y: -13, w: 5, h: 9.5, t: 1.35, ghost };
@@ -120,7 +98,7 @@ function Readout({ now, glow = false }: { now: Now | null; glow?: boolean }) {
     <polygon points={hseg(-19.4, -15.4, 7, 3.4)} fill={now ? LIT : GHOST} transform="rotate(90 -17.4 7)" />
     <Digit ch={minute[0]} x={-12} {...big} />
     <Digit ch={minute[1]} x={9} {...big} />
-    <text x="-63" y="-19.5" fontSize="3.6" fontWeight="700" fill={now?.pm ? LIT : GHOST} style={{ fontFamily: "system-ui, sans-serif" }}>PM</text>
+    <text x="-63" y="-19.5" fontSize="3.6" fontWeight="700" fill={now ? LIT : GHOST} style={{ fontFamily: "system-ui, sans-serif" }}>IST</text>
     <line x1="33" y1="-19" x2="33" y2="19" stroke={LIT} strokeOpacity="0.55" strokeWidth="0.6" />
     <g fill={LIT} fillOpacity="0.8" style={{ fontFamily: "system-ui, sans-serif", fontSize: "2.6px", fontWeight: 700, letterSpacing: "0.06em" }}>
       <text x="37" y="-15.5">MONTH</text>
@@ -138,8 +116,8 @@ function Readout({ now, glow = false }: { now: Now | null; glow?: boolean }) {
 }
 
 export default function DigitalClock() {
-  const now = useDelhiNow();
-  return <g>
+  const now = useDelhiTime();
+  return <g role="img" aria-label={now ? clockText(now.minutes) + " IST" : "Desk clock"}>
     <defs>
       <filter id="dclock-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" /></filter>
       <filter id="dclock-glow" x="-10%" y="-20%" width="120%" height="140%"><feGaussianBlur stdDeviation="1.1" /></filter>
